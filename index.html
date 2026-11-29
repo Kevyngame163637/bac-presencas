@@ -736,3 +736,92 @@
       if (f.type==='by_rank') return { title:'Relatório por Cargo', headers:['Ordem','Cargo','Total','Ativos','Inativos'], rows:OFFICIAL_RANKS.filter(r=>rk(r.id)).map(r=>{const ms=db.members.filter(m=>Number(m.rankId)===r.id&&nm(m.name)); return [`${r.id}º`,r.name,String(ms.length),String(ms.filter(x=>x.status==='Ativo').length),String(ms.filter(x=>x.status==='Inativo').length)];}) };
       return { title:'Relatório de Ativos e Inativos', headers:['Situação','ID','Nome','Cargo','Entrada'], rows:db.members.filter(m=>nm(m.name)&&rk(m.rankId)&&dt(m.joinedAt)).sort((a,b)=>a.status.localeCompare(b.status)).map(m=>[m.status,m.code,m.name,getRank(m.rankId).name,formatDateBR(m.joinedAt)]) };
         }
+/* 8. HISTÓRICO */
+    function renderHistory(el) {
+      if (!isAdmin() && !db.settings.viewerPermissions.canViewHistory) { el.innerHTML = restrictedHtml('Histórico restrito a Administradores.'); return; }
+      const f = filters.history, cats = [...new Set(db.logs.map(l=>l.category))], list = db.logs.filter(l => (!f.search || l.description.toLowerCase().includes(f.search.toLowerCase()) || l.responsible.toLowerCase().includes(f.search.toLowerCase())) && (!f.category || l.category===f.category));
+      el.innerHTML = `<div class="page-header"><div class="page-header-info"><h2>Histórico Geral</h2><p>Auditoria de ações administrativas.</p></div><span class="badge badge-neutral">${db.logs.length} evento(s)</span></div><div class="filter-bar"><div class="form-group"><label class="form-label">Pesquisar</label><input class="form-control" id="hf-s" value="${esc(f.search)}" placeholder="Buscar..."/></div><div class="form-group"><label class="form-label">Categoria</label><select class="form-control" id="hf-c"><option value="">Todas</option>${cats.map(c=>`<option value="${esc(c)}" ${f.category===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div><button type="button" class="btn btn-secondary" id="hf-clr">Limpar</button></div>${!list.length?emptyHtml('Sem registros','Ações aparecerão aqui.'):tbl(['Data','Hora','Categoria','Responsável','Descrição'],list.map(l=>`<tr><td>${formatDateBR(l.date)}</td><td><code>${esc(l.time)}</code></td><td><span class="badge badge-red">${esc(l.category)}</span></td><td>${esc(l.responsible)}</td><td>${esc(l.description)}</td></tr>`).join(''))}`;
+      bindInp('hf-s', v => { f.search=v; renderHistory(el); }); $('hf-c').onchange = e => { f.category=e.target.value; renderHistory(el); }; $('hf-clr').onclick = () => { filters.history={search:'',category:''}; renderHistory(el); };
+    }
+
+    /* 9. ADMINISTRAÇÃO */
+    function renderAdmin(el) {
+      if (!isAdmin()) { el.innerHTML = restrictedHtml('Área exclusiva para ADMINISTRADOR.'); return; }
+      const vp = db.settings.viewerPermissions;
+      el.innerHTML = `
+        <div class="page-header"><div class="page-header-info"><h2>Administração</h2><p>Usuários, permissões e atalhos.</p></div><button type="button" class="btn btn-primary" id="adm-add">+ Novo Usuário</button></div>
+        <div class="grid-3">
+          <div class="card"><div class="card-title" style="margin-bottom:8px;">Membros & Cargos</div><div class="actions-row"><button type="button" class="btn btn-secondary btn-sm" onclick="window.__bacNav('members')">Membros</button><button type="button" class="btn btn-secondary btn-sm" onclick="window.__bacNav('hierarchy')">Cargos</button><button type="button" class="btn btn-secondary btn-sm" onclick="window.__bacNav('promotions')">Mov.</button></div></div>
+          <div class="card"><div class="card-title" style="margin-bottom:8px;">Presenças & TAF</div><div class="actions-row"><button type="button" class="btn btn-secondary btn-sm" onclick="window.__bacNav('attendance')">Presenças</button><button type="button" class="btn btn-secondary btn-sm" onclick="window.__bacNav('taf')">TAF</button></div></div>
+          <div class="card"><div class="card-title" style="margin-bottom:8px;">Relatórios & Logs</div><div class="actions-row"><button type="button" class="btn btn-secondary btn-sm" onclick="window.__bacNav('reports')">Relatórios</button><button type="button" class="btn btn-secondary btn-sm" onclick="window.__bacNav('history')">Histórico</button></div></div>
+        </div>
+        <div class="card" style="margin-bottom:16px;"><div class="card-header"><div class="card-title">Usuários do Painel</div></div>${tbl(['Nome','Usuário','Nível','Situação','Ações'],db.users.map(u=>`<tr><td><strong>${esc(u.name)}</strong> ${u.id===currentUser.id?'<span class="badge badge-info">Você</span>':''}</td><td><code>${esc(u.username)}</code></td><td><span class="badge ${u.role==='ADMINISTRADOR'?'badge-red':'badge-info'}">${esc(u.role)}</span></td><td>${badgeStatus(u.active?'Ativo':'Inativo')}</td><td><div class="actions-row"><button type="button" class="btn btn-secondary btn-sm" data-ue="${u.id}">Editar</button><button type="button" class="btn ${u.active?'btn-danger':'btn-success'} btn-sm" data-ut="${u.id}">${u.active?'Desativar':'Ativar'}</button></div></td></tr>`).join(''))}</div>
+        <div class="grid-2">
+          <div class="card"><div class="card-header"><div class="card-title">Níveis de Acesso</div></div><p style="font-size:13px;color:var(--tx2);margin-bottom:8px;"><strong style="color:#fca5a5;">ADMINISTRADOR:</strong> Controle completo de membros, cargos, presenças, TAF, promoções, relatórios, históricos e permissões.</p><p style="font-size:13px;color:var(--tx2);"><strong style="color:#60a5fa;">VISUALIZADOR:</strong> Consulta somente leitura autorizada.</p></div>
+          <div class="card"><div class="card-header"><div class="card-title">Permissões do Visualizador</div></div><label style="display:flex;align-items:center;gap:8px;margin-bottom:10px;cursor:pointer;"><input type="checkbox" id="pm-hist" ${vp.canViewHistory?'checked':''}/><span>Consultar Histórico Geral</span></label><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:6px;margin-bottom:10px;">${REPORT_TYPES.map(r=>`<label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;"><input type="checkbox" class="pm-rep" value="${r.id}" ${(vp.allowedReports||[]).includes(r.id)?'checked':''}/><span>${esc(r.label)}</span></label>`).join('')}</div><button type="button" class="btn btn-primary btn-sm" id="pm-sv">Salvar Permissões</button></div>
+        </div>`;
+      $('adm-add').onclick = () => openUserModal();
+      el.querySelectorAll('[data-ue]').forEach(b => b.onclick = () => openUserModal(b.dataset.ue));
+      el.querySelectorAll('[data-ut]').forEach(b => b.onclick = () => {
+        const u = db.users.find(x=>x.id===b.dataset.ut);
+        if (u.id===currentUser.id) return showToast('Não pode desativar a si mesmo.','warning');
+        if (u.active && u.role==='ADMINISTRADOR' && db.users.filter(x=>x.role==='ADMINISTRADOR'&&x.active&&x.id!==u.id).length===0) return showToast('Mantenha 1 Admin ativo.','error');
+        confirmAction({ title:'Alterar Usuário', message:`${u.active?'Desativar':'Ativar'} ${u.username}?`, confirmLabel:'Confirmar', danger:u.active, onConfirm:()=>runDbTask('Atualizando...',async()=>{const{error}=await sb.from('bac_users').update({active:!u.active}).eq('id',u.id);if(error)throw error;await addLog('Administração',`Usuário ${u.username} ${!u.active?'ativado':'desativado'}.`);showToast('Atualizado!','success');}) });
+      });
+      $('pm-sv').onclick = () => runDbTask('Salvando...', async () => {
+        const { error } = await sb.from('bac_settings').update({ viewer_can_view_history:$('pm-hist').checked, viewer_allowed_reports:[...document.querySelectorAll('.pm-rep:checked')].map(c=>c.value), updated_at:new Date().toISOString() }).eq('id', 1);
+        if (error) throw error; await addLog('Permissões', 'Permissões do Visualizador atualizadas.'); showToast('Permissões salvas!','success');
+      });
+    }
+
+    function openUserModal(userId = null) {
+      const u = userId ? db.users.find(x=>x.id===userId) : null;
+      openModal({
+        title: u ? `Editar — ${u.username}` : 'Novo Usuário',
+        bodyHtml:`<div class="form-group"><label class="form-label">Nome *</label><input class="form-control" id="uu-n" value="${esc(u?u.name:'')}"/></div><div class="grid-2" style="margin:0"><div class="form-group"><label class="form-label">Login *</label><input class="form-control" id="uu-u" value="${esc(u?u.username:'')}"/></div><div class="form-group"><label class="form-label">Nível *</label><select class="form-control" id="uu-r"><option value="ADMINISTRADOR" ${!u||u.role==='ADMINISTRADOR'?'selected':''}>ADMINISTRADOR</option><option value="VISUALIZADOR" ${u&&u.role==='VISUALIZADOR'?'selected':''}>VISUALIZADOR</option></select></div></div><div class="form-group" style="margin:0"><label class="form-label">${u?'Nova Senha (vazio = manter)':'Senha *'}</label><input type="password" class="form-control" id="uu-p"/></div>`,
+        footerHtml:`<button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-close').click()">Cancelar</button><button type="button" class="btn btn-primary" id="uu-sv">Salvar</button>`
+      });
+      $('uu-sv').onclick = () => {
+        const name=$('uu-n').value.trim(), username=$('uu-u').value.trim(), role=$('uu-r').value, pass=$('uu-p').value;
+        if (!name||!username||(!u&&!pass)) return showToast('Preencha nome, login e senha.','error');
+        if (db.users.some(x=>x.username.toLowerCase()===username.toLowerCase()&&(!u||x.id!==u.id))) return showToast('Login já em uso.','error');
+        if (u&&u.role==='ADMINISTRADOR'&&role!=='ADMINISTRADOR'&&db.users.filter(x=>x.role==='ADMINISTRADOR'&&x.active&&x.id!==u.id).length===0) return showToast('Mantenha 1 Admin ativo.','error');
+        closeModal();
+        runDbTask('Salvando...', async () => {
+          const payload = { name, username, role }; if (pass) payload.password = pass;
+          const { error } = u ? await sb.from('bac_users').update(payload).eq('id', u.id) : await sb.from('bac_users').insert({ ...payload, active:true });
+          if (error) throw error; await addLog('Administração', `Usuário ${username} ${u?'atualizado':'criado'} (${role}).`); showToast('Usuário salvo!','success');
+        });
+      };
+    }
+
+    /* 10. CONFIGURAÇÕES */
+    function renderSettings(el) {
+      el.innerHTML = `
+        <div class="page-header"><div class="page-header-info"><h2>Configurações</h2><p>Senha pessoal, identidade e backup.</p></div></div>
+        <div class="grid-2">
+          <div class="card"><div class="card-header"><div class="card-title">Alterar Senha</div></div><div class="form-group"><label class="form-label">Atual</label><input type="password" class="form-control" id="c-p1"/></div><div class="form-group"><label class="form-label">Nova</label><input type="password" class="form-control" id="c-p2"/></div><button type="button" class="btn btn-primary" id="c-psv">Atualizar Senha</button></div>
+          ${isAdmin()?`<div class="card"><div class="card-header"><div class="card-title">Identidade do Painel</div></div><div class="form-group"><label class="form-label">Sigla</label><input class="form-control" id="c-sh" value="${esc(db.settings.unitShort)}"/></div><div class="form-group"><label class="form-label">Nome Completo</label><input class="form-control" id="c-fl" value="${esc(db.settings.unitFull)}"/></div><label style="display:flex;align-items:center;gap:8px;margin-bottom:10px;cursor:pointer;"><input type="checkbox" id="c-rl" ${db.settings.requireLogin?'checked':''}/><span>Exigir login</span></label><button type="button" class="btn btn-primary" id="c-usv">Salvar</button></div>`:`<div class="card"><div class="card-header"><div class="card-title">Conta</div></div><p style="color:var(--tx2)">Usuário: <strong>${esc(currentUser.username)}</strong><br/>Nível: <strong>${esc(currentUser.role)}</strong></p></div>`}
+        </div>
+        ${isAdmin()?`<div class="card"><div class="card-header"><div class="card-title">Backup e Reset</div></div><div class="actions-row"><button type="button" class="btn btn-secondary" id="c-exp">Exportar Backup (.json)</button><button type="button" class="btn btn-danger" id="c-rst">Zerar Dados Operacionais</button></div></div>`:''}`;
+
+      $('c-psv').onclick = () => {
+        const p1=$('c-p1').value, p2=$('c-p2').value;
+        if (p1!==currentUser.password) return showToast('Senha atual incorreta.','error');
+        if (!p2||p2.length<4) return showToast('Mínimo 4 caracteres.','warning');
+        runDbTask('Atualizando...', async () => { const {error}=await sb.from('bac_users').update({password:p2}).eq('id',currentUser.id); if(error)throw error; await addLog('Configurações',`Senha alterada por ${currentUser.username}.`); showToast('Senha atualizada!','success'); });
+      };
+      if (isAdmin()) {
+        $('c-usv').onclick = () => runDbTask('Salvando...', async () => { const {error}=await sb.from('bac_settings').update({unit_short:$('c-sh').value.trim()||'BAC',unit_full:$('c-fl').value.trim()||'Batalhão de Ações de Comandos',require_login:$('c-rl').checked,updated_at:new Date().toISOString()}).eq('id',1); if(error)throw error; await addLog('Configurações','Identidade atualizada.'); showToast('Salvo!','success'); });
+        $('c-exp').onclick = () => { const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'})); a.download=`BAC_Backup_${todayISO()}.json`; a.click(); showToast('Backup baixado!','success'); };
+        $('c-rst').onclick = () => confirmAction({ title:'Zerar Dados', message:'Apagará membros, presenças, TAFs, movimentações e logs (mantendo usuários). Continuar?', confirmLabel:'Zerar Tudo', danger:true,
+          onConfirm: () => runDbTask('Zerando...', async () => { const z='00000000-0000-0000-0000-000000000000'; await sb.from('bac_taf_participants').delete().neq('id',z); await sb.from('bac_attendance').delete().neq('id',z); await sb.from('bac_movements').delete().neq('id',z); await sb.from('bac_tafs').delete().neq('id',z); await sb.from('bac_members').delete().neq('id',z); await sb.from('bac_logs').delete().neq('id',z); await addLog('Reset','Dados operacionais zerados.'); showToast('Dados zerados.','success'); })
+        });
+      }
+    }
+
+    if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', boot); else boot();
+  })();
+  </script>
+</body>
+</html>
