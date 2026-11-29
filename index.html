@@ -458,3 +458,100 @@
         </div>`;
       if (isAdmin()) { $('d-new-m').onclick = () => openMemberModal(); $('d-new-a').onclick = () => openAttendanceModal(); }
         }
+/* 2. MEMBROS */
+    function renderMembers(el) {
+      const f = filters.members, list = db.members.filter(m => (!f.search || m.name.toLowerCase().includes(f.search.toLowerCase()) || m.code.toLowerCase().includes(f.search.toLowerCase())) && (!f.rankId || Number(m.rankId)===Number(f.rankId)) && (!f.status || m.status===f.status));
+      el.innerHTML = `
+        <div class="page-header"><div class="page-header-info"><h2>Gerenciamento de Membros</h2><p>Cadastro, cargos, situação e perfil individual.</p></div>${isAdmin()?`<button type="button" class="btn btn-primary" id="m-add">+ Adicionar Membro</button>`:''}</div>
+        <div class="filter-bar">
+          <div class="form-group"><label class="form-label">Nome ou ID</label><input class="form-control" id="mf-s" value="${esc(f.search)}" placeholder="Buscar..."/></div>
+          <div class="form-group"><label class="form-label">Cargo</label><select class="form-control" id="mf-r"><option value="">Todos</option>${rankOptions(f.rankId)}</select></div>
+          <div class="form-group"><label class="form-label">Situação</label><select class="form-control" id="mf-st"><option value="">Todas</option><option value="Ativo" ${f.status==='Ativo'?'selected':''}>Ativo</option><option value="Inativo" ${f.status==='Inativo'?'selected':''}>Inativo</option></select></div>
+          <button type="button" class="btn btn-secondary" id="mf-clr">Limpar</button>
+        </div>
+        ${!list.length ? emptyHtml(db.members.length?'Nenhum membro encontrado':'Nenhum membro cadastrado', db.members.length?'Ajuste os filtros.':'Adicione o primeiro membro.', !db.members.length&&isAdmin()?'+ Adicionar Membro':'', 'm-empty-add') :
+          tbl(['ID','Nome','Cargo','Entrada','Situação','Ações'], list.map(m=>`<tr><td><code>${esc(m.code)}</code></td><td><strong>${esc(m.name)}</strong></td><td><span class="badge badge-red">${m.rankId}º ${esc(getRank(m.rankId).name)}</span></td><td>${formatDateBR(m.joinedAt)}</td><td>${badgeStatus(m.status)}</td><td><div class="actions-row"><button type="button" class="btn btn-secondary btn-sm" onclick="window.__bacNav('member-profile','${m.id}')">Perfil</button>${isAdmin()?`<button type="button" class="btn btn-secondary btn-sm" data-me="${m.id}">Editar</button><button type="button" class="btn btn-warning btn-sm" data-mr="${m.id}">Cargo</button><button type="button" class="btn ${m.status==='Ativo'?'btn-danger':'btn-success'} btn-sm" data-mt="${m.id}">${m.status==='Ativo'?'Desativar':'Ativar'}</button>`:''}</div></td></tr>`).join(''))}`;
+      bindInp('mf-s', v => { f.search=v; renderMembers(el); });
+      $('mf-r').onchange = e => { f.rankId=e.target.value; renderMembers(el); };
+      $('mf-st').onchange = e => { f.status=e.target.value; renderMembers(el); };
+      $('mf-clr').onclick = () => { filters.members={search:'',rankId:'',status:''}; renderMembers(el); };
+      if (isAdmin()) {
+        if ($('m-add')) $('m-add').onclick = () => openMemberModal();
+        if ($('m-empty-add')) $('m-empty-add').onclick = () => openMemberModal();
+        el.querySelectorAll('[data-me]').forEach(b => b.onclick = () => openMemberModal(b.dataset.me));
+        el.querySelectorAll('[data-mr]').forEach(b => b.onclick = () => openMovementModal(b.dataset.mr));
+        el.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => toggleMemberStatus(b.dataset.mt));
+      }
+    }
+
+    function openMemberModal(memberId = null) {
+      if (!isAdmin()) return;
+      const m = memberId ? getMember(memberId) : null, sug = m ? m.code : `BAC-${String(db.members.length+1).padStart(3,'0')}`;
+      openModal({
+        title: m ? `Editar — ${m.name}` : 'Adicionar Membro',
+        bodyHtml: `<div class="grid-2" style="margin:0"><div class="form-group"><label class="form-label">Nome *</label><input class="form-control" id="mm-n" value="${esc(m?m.name:'')}"/></div><div class="form-group"><label class="form-label">ID *</label><input class="form-control" id="mm-c" value="${esc(sug)}"/></div></div><div class="grid-2" style="margin:0"><div class="form-group"><label class="form-label">Cargo *</label><select class="form-control" id="mm-r" ${m?'disabled':''}>${rankOptions(m?m.rankId:1)}</select></div><div class="form-group"><label class="form-label">Entrada *</label><input type="date" class="form-control" id="mm-j" value="${esc(m?m.joinedAt:todayISO())}"/></div></div><div class="form-group"><label class="form-label">Situação</label><select class="form-control" id="mm-s"><option value="Ativo" ${!m||m.status==='Ativo'?'selected':''}>Ativo</option><option value="Inativo" ${m&&m.status==='Inativo'?'selected':''}>Inativo</option></select></div><div class="form-group" style="margin:0"><label class="form-label">Observações</label><textarea class="form-control" id="mm-o">${esc(m?m.notes:'')}</textarea></div>`,
+        footerHtml: `<button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-close').click()">Cancelar</button><button type="button" class="btn btn-primary" id="mm-sv">Salvar</button>`
+      });
+      $('mm-sv').onclick = () => {
+        const name=$('mm-n').value.trim(), code=$('mm-c').value.trim(), rank_id=Number($('mm-r').value), joined_at=$('mm-j').value, status=$('mm-s').value, notes=$('mm-o').value.trim();
+        if (!name || !code || !joined_at) return showToast('Preencha os campos obrigatórios.','error');
+        if (db.members.some(x => x.code.toLowerCase()===code.toLowerCase() && (!m || x.id!==m.id))) return showToast('ID já existente.','error');
+        closeModal();
+        runDbTask(m?'Atualizando...':'Cadastrando...', async () => {
+          const { error } = m ? await sb.from('bac_members').update({ name, code, joined_at, status, notes, updated_at:new Date().toISOString() }).eq('id', m.id) : await sb.from('bac_members').insert({ name, code, rank_id, joined_at, status, notes });
+          if (error) throw error;
+          await addLog(m?'Edição de Membro':'Cadastro de Membro', m?`Dados de ${name} (${code}) atualizados.`:`Novo membro: ${name} (${code}) — ${getRank(rank_id).name}.`);
+          showToast(m?'Membro atualizado!':'Membro cadastrado!','success');
+        });
+      };
+    }
+
+    function toggleMemberStatus(id) {
+      const m = getMember(id); if (!m) return;
+      const next = m.status === 'Ativo' ? 'Inativo' : 'Ativo';
+      confirmAction({ title:`${next==='Ativo'?'Ativar':'Desativar'} Membro`, message:`Alterar ${m.name} (${m.code}) para ${next}?`, confirmLabel:next==='Ativo'?'Ativar':'Desativar', danger:next==='Inativo',
+        onConfirm: () => runDbTask('Atualizando...', async () => {
+          const { error } = await sb.from('bac_members').update({ status:next, updated_at:new Date().toISOString() }).eq('id', m.id);
+          if (error) throw error;
+          await addLog(next==='Ativo'?'Ativação':'Desativação', `${m.name} (${m.code}) marcado como ${next}.`);
+          showToast(`Membro ${next.toLowerCase()}.`,'success');
+        })
+      });
+    }
+
+    /* PERFIL */
+    function renderMemberProfile(el) {
+      const m = getMember(selectedMemberId);
+      if (!m) { el.innerHTML = emptyHtml('Membro não encontrado','Selecione um membro na lista.','Voltar','p-bk'); $('p-bk').onclick=()=>navigateTo('members'); return; }
+      const movs = db.movements.filter(x=>x.memberId===m.id), atts = db.attendance.filter(x=>x.memberId===m.id), tafs = [];
+      db.tafs.forEach(t => { const p = t.participants.find(x=>x.memberId===m.id); if (p) tafs.push({t,p}); });
+      const ini = m.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+
+      el.innerHTML = `
+        <div class="page-header"><button type="button" class="btn btn-secondary" onclick="window.__bacNav('members')">← Voltar</button><div class="actions-row">${isAdmin()?`<button type="button" class="btn btn-secondary" id="p-ed">Editar</button><button type="button" class="btn btn-warning" id="p-mv">Promover / Rebaixar</button><button type="button" class="btn ${m.status==='Ativo'?'btn-danger':'btn-success'}" id="p-tg">${m.status==='Ativo'?'Desativar':'Ativar'}</button>`:''}</div></div>
+        <div class="profile-banner"><div class="profile-identity"><div class="profile-avatar">${esc(ini)}</div><div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><h2 style="font-size:20px;">${esc(m.name)}</h2>${badgeStatus(m.status)}</div><div style="color:var(--tx2);font-size:13px;margin-top:3px;">ID: <code>${esc(m.code)}</code> • Cargo: <strong style="color:#fca5a5">${m.rankId}º ${esc(getRank(m.rankId).name)}</strong> • Entrada: ${formatDateBR(m.joinedAt)}</div></div></div><div style="display:flex;gap:14px;"><div><div class="stat-label">Presenças</div><strong>${atts.filter(a=>a.status==='Presente').length}</strong></div><div><div class="stat-label">TAFs</div><strong>${tafs.length}</strong></div><div><div class="stat-label">Mov.</div><strong>${movs.length}</strong></div></div></div>
+        <div class="card" style="margin-bottom:14px;"><div class="card-header"><div class="card-title">Observações Administrativas</div></div>${isAdmin()?`<textarea class="form-control" id="p-obs" style="margin-bottom:8px;">${esc(m.notes)}</textarea><button type="button" class="btn btn-primary btn-sm" id="p-obs-sv">Salvar Observação</button>`:`<p style="color:var(--tx2)">${esc(m.notes||'Sem observações.')}</p>`}</div>
+        <div class="grid-2">
+          <div class="card"><div class="card-header"><div class="card-title">Promoções e Rebaixamentos</div></div>${!movs.length?'<p style="color:var(--tx3)">Nenhuma movimentação.</p>':tbl(['Data','Tipo','De → Para','Motivo'],movs.map(x=>`<tr><td>${formatDateBR(x.date)}</td><td>${badgeStatus(x.type)}</td><td>${esc(getRank(x.prevRankId).name)} → <strong>${esc(getRank(x.newRankId).name)}</strong></td><td>${esc(x.reason)}</td></tr>`).join(''),360)}</div>
+          <div class="card"><div class="card-header"><div class="card-title">Participações em TAF</div></div>${!tafs.length?'<p style="color:var(--tx3)">Nenhum TAF.</p>':tbl(['Data','TAF','Presença','Resultado'],tafs.map(x=>`<tr><td>${formatDateBR(x.t.date)}</td><td><strong>${esc(x.t.title)}</strong></td><td>${badgeStatus(x.p.status)}</td><td>${badgeStatus(x.p.result)} ${x.p.score?`(${esc(x.p.score)})`:''}</td></tr>`).join(''),360)}</div>
+        </div>
+        <div class="card"><div class="card-header"><div class="card-title">Histórico de Presenças</div></div>${!atts.length?'<p style="color:var(--tx3)">Nenhum registro.</p>':tbl(['Data','Atividade','Situação','Obs','Responsável'],atts.map(a=>`<tr><td>${formatDateBR(a.date)}</td><td>${esc(a.activity)}</td><td>${badgeStatus(a.status)}</td><td>${esc(a.note||'-')}</td><td>${esc(a.responsible)}</td></tr>`).join(''))}</div>`;
+      if (isAdmin()) {
+        $('p-ed').onclick = () => openMemberModal(m.id); $('p-mv').onclick = () => openMovementModal(m.id); $('p-tg').onclick = () => toggleMemberStatus(m.id);
+        $('p-obs-sv').onclick = () => runDbTask('Salvando...', async () => {
+          const { error } = await sb.from('bac_members').update({ notes:$('p-obs').value.trim(), updated_at:new Date().toISOString() }).eq('id', m.id);
+          if (error) throw error; await addLog('Observação', `Observação de ${m.name} atualizada.`); showToast('Observação salva!','success');
+        });
+      }
+    }
+
+    /* 3. HIERARQUIA */
+    function renderHierarchy(el) {
+      el.innerHTML = `
+        <div class="page-header"><div class="page-header-info"><h2>Hierarquia Oficial da ${esc(db.settings.unitShort)}</h2><p>14 cargos oficiais fixos. Permissões separadas da hierarquia.</p></div><span class="badge badge-red">14 Cargos</span></div>
+        <div class="rank-accordion">${OFFICIAL_RANKS.map(r => {
+          const ms=db.members.filter(m=>Number(m.rankId)===r.id), act=ms.filter(m=>m.status==='Ativo').length;
+          return `<div class="rank-card"><button type="button" class="rank-header" data-rt="${r.id}"><div class="rank-left"><div class="rank-num">${r.id}º</div><div><strong>${esc(r.name)}</strong><div style="font-size:12px;color:var(--tx2);">Nível ${r.id} de 14</div></div></div><div class="actions-row"><span class="badge badge-neutral">${ms.length} membro(s)</span><span class="badge badge-success">${act} ativo(s)</span></div></button><div class="rank-body" id="rb-${r.id}">${!ms.length?`<p style="color:var(--tx3)">Nenhum membro neste cargo.</p>`:tbl(['ID','Nome','Entrada','Situação','Ação'],ms.map(m=>`<tr><td><code>${esc(m.code)}</code></td><td><strong>${esc(m.name)}</strong></td><td>${formatDateBR(m.joinedAt)}</td><td>${badgeStatus(m.status)}</td><td><button type="button" class="btn btn-secondary btn-sm" onclick="window.__bacNav('member-profile','${m.id}')">Perfil</button></td></tr>`).join(''),420)}</div></div>`;
+        }).join('')}</div>`;
+      el.querySelectorAll('[data-rt]').forEach(b => b.onclick = () => $('rb-'+b.dataset.rt).classList.toggle('open'));
+        }
