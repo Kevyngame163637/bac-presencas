@@ -512,4 +512,69 @@
           const ms=db.members.filter(m=>Number(m.rankId)===r.id), act=ms.filter(m=>m.status==='Ativo').length;
           return `<div class="rank-card"><button type="button" class="rank-header" data-rt="${r.id}"><div class="rank-left"><div class="rank-num">${r.id}º</div><div><strong>${esc(r.name)}</strong><div style="font-size:12px;color:var(--tx2);">Nível ${r.id} de 14</div></div></div><div class="actions-row"><span class="badge badge-neutral">${ms.length} membro(s)</span><span class="badge badge-success">${act} ativo(s)</span></div></button><div class="rank-body" id="rb-${r.id}">${!ms.length?`<p style="color:var(--tx3)">Nenhum membro neste cargo.</p>`:tbl(['ID','Nome','Entrada','Situação','Ação'],ms.map(m=>`<tr><td><code>${esc(m.code)}</code></td><td><strong>${esc(m.name)}</strong></td><td>${formatDateBR(m.joinedAt)}</td><td>${badgeStatus(m.status)}</td><td><button type="button" class="btn btn-secondary btn-sm" onclick="window.__bacNav('member-profile','${m.id}')">Perfil</button></td></tr>`).join(''),420)}</div></div>`;
         }).join('')}</div>`;
-      el.querySelectorAll('[data-rt]').forEach(b => b.onclick = () => $('rb-'+b.
+      el.querySelectorAll('[data-rt]').forEach(b => b.onclick = () => $('rb-'+b.dataset.rt).classList.toggle('open'));
+    }
+
+    /* 4. PRESENÇAS */
+    function renderAttendance(el) {
+      const f = filters.attendance, list = db.attendance.filter(a => (!f.search || a.memberName.toLowerCase().includes(f.search.toLowerCase()) || a.activity.toLowerCase().includes(f.search.toLowerCase())) && (!f.rankId || Number(a.rankId)===Number(f.rankId)) && (!f.status || a.status===f.status) && (!f.startDate || a.date>=f.startDate) && (!f.endDate || a.date<=f.endDate));
+      el.innerHTML = `
+        <div class="page-header"><div class="page-header-info"><h2>Controle de Presença</h2><p>Presenças, ausências e justificativas.</p></div>${isAdmin()?`<div class="actions-row"><button type="button" class="btn btn-primary" id="a-add">+ Registrar Presença</button><button type="button" class="btn btn-secondary" id="a-batch">Chamada em Lote</button></div>`:''}</div>
+        <div class="filter-bar">
+          <div class="form-group"><label class="form-label">Pesquisar</label><input class="form-control" id="af-s" value="${esc(f.search)}" placeholder="Membro ou atividade"/></div>
+          <div class="form-group"><label class="form-label">Cargo</label><select class="form-control" id="af-r"><option value="">Todos</option>${rankOptions(f.rankId)}</select></div>
+          <div class="form-group"><label class="form-label">Situação</label><select class="form-control" id="af-st"><option value="">Todas</option><option value="Presente" ${f.status==='Presente'?'selected':''}>Presente</option><option value="Ausente" ${f.status==='Ausente'?'selected':''}>Ausente</option><option value="Ausência justificada" ${f.status==='Ausência justificada'?'selected':''}>Ausência justificada</option></select></div>
+          <div class="form-group"><label class="form-label">Início</label><input type="date" class="form-control" id="af-d1" value="${esc(f.startDate)}"/></div>
+          <div class="form-group"><label class="form-label">Fim</label><input type="date" class="form-control" id="af-d2" value="${esc(f.endDate)}"/></div>
+          <button type="button" class="btn btn-secondary" id="af-clr">Limpar</button>
+        </div>
+        ${!list.length ? emptyHtml('Nenhum registro','Registre presenças individuais ou em lote.', !db.attendance.length&&isAdmin()?'+ Registrar Presença':'', 'a-empty-add') :
+          tbl(['Data','Membro','Cargo','Atividade','Situação','Obs','Resp.','Ações'], list.map(a=>`<tr><td>${formatDateBR(a.date)}</td><td>${profLink(a.memberId,a.memberName)}</td><td><span class="badge badge-neutral">${esc(getRank(a.rankId).name)}</span></td><td>${esc(a.activity)} ${a.tafId?'<span class="badge badge-info">TAF</span>':''}</td><td>${badgeStatus(a.status)}</td><td>${esc(a.note||'-')}</td><td style="font-size:12px;color:var(--tx2)">${esc(a.responsible)}</td><td><div class="actions-row"><button type="button" class="btn btn-secondary btn-sm" onclick="window.__bacNav('member-profile','${a.memberId}')">Hist.</button>${isAdmin()?`<button type="button" class="btn btn-secondary btn-sm" data-ae="${a.id}">Editar</button>`:''}</div></td></tr>`).join(''))}`;
+      bindInp('af-s', v => { f.search=v; renderAttendance(el); });
+      $('af-r').onchange = e => { f.rankId=e.target.value; renderAttendance(el); }; $('af-st').onchange = e => { f.status=e.target.value; renderAttendance(el); };
+      $('af-d1').onchange = e => { f.startDate=e.target.value; renderAttendance(el); }; $('af-d2').onchange = e => { f.endDate=e.target.value; renderAttendance(el); };
+      $('af-clr').onclick = () => { filters.attendance={search:'',rankId:'',status:'',startDate:'',endDate:''}; renderAttendance(el); };
+      if (isAdmin()) {
+        if ($('a-add')) $('a-add').onclick = () => openAttendanceModal(); if ($('a-batch')) $('a-batch').onclick = () => openBatchAttendanceModal();
+        if ($('a-empty-add')) $('a-empty-add').onclick = () => openAttendanceModal();
+        el.querySelectorAll('[data-ae]').forEach(b => b.onclick = () => openAttendanceModal(b.dataset.ae));
+      }
+    }
+
+    function openAttendanceModal(attId = null) {
+      if (!isAdmin()) return; if (!db.members.length) return showToast('Cadastre membros primeiro.','warning');
+      const a = attId ? db.attendance.find(x=>x.id===attId) : null;
+      openModal({
+        title: a ? 'Editar Presença' : 'Registrar Presença',
+        bodyHtml: `<div class="form-group"><label class="form-label">Membro *</label><select class="form-control" id="am-m" ${a?'disabled':''}>${db.members.map(m=>`<option value="${m.id}" ${a&&a.memberId===m.id?'selected':''}>${esc(m.name)} (${esc(getRank(m.rankId).name)})</option>`).join('')}</select></div><div class="grid-2" style="margin:0"><div class="form-group"><label class="form-label">Data *</label><input type="date" class="form-control" id="am-d" value="${esc(a?a.date:todayISO())}"/></div><div class="form-group"><label class="form-label">Situação *</label><select class="form-control" id="am-s"><option value="Presente" ${!a||a.status==='Presente'?'selected':''}>Presente</option><option value="Ausente" ${a&&a.status==='Ausente'?'selected':''}>Ausente</option><option value="Ausência justificada" ${a&&a.status==='Ausência justificada'?'selected':''}>Ausência justificada</option></select></div></div><div class="form-group"><label class="form-label">Atividade *</label><input class="form-control" id="am-a" value="${esc(a?a.activity:'')}" placeholder="Ex: Instrução, Operação"/></div><div class="form-group" style="margin:0"><label class="form-label">Justificativa / Obs</label><textarea class="form-control" id="am-n">${esc(a?a.note:'')}</textarea></div>`,
+        footerHtml: `<button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-close').click()">Cancelar</button><button type="button" class="btn btn-primary" id="am-sv">Salvar</button>`
+      });
+      $('am-sv').onclick = () => {
+        const memberId=$('am-m').value, date=$('am-d').value, status=$('am-s').value, activity=$('am-a').value.trim(), note=$('am-n').value.trim();
+        if (!memberId||!date||!activity) return showToast('Preencha membro, data e atividade.','error');
+        if (status==='Ausência justificada'&&!note) return showToast('Informe a justificativa.','warning');
+        closeModal();
+        runDbTask('Salvando...', async () => {
+          const m = getMember(memberId);
+          const { error } = a ? await sb.from('bac_attendance').update({ date, status, activity, note, responsible:currentUser.name }).eq('id', a.id) : await sb.from('bac_attendance').insert({ member_id:m.id, member_name:m.name, rank_id:m.rankId, date, activity, status, note, responsible:currentUser.name });
+          if (error) throw error;
+          await addLog(a?'Edição de Presença':'Presença', `${a?a.memberName:m.name}: ${status} em "${activity}".`);
+          showToast('Presença salva!','success');
+        });
+      };
+    }
+
+    function openBatchAttendanceModal() {
+      const act = db.members.filter(m=>m.status==='Ativo'); if (!act.length) return showToast('Sem membros ativos.','warning');
+      openModal({
+        title:'Chamada em Lote', large:true,
+        bodyHtml:`<div class="grid-2" style="margin-bottom:10px;"><div class="form-group" style="margin:0"><label class="form-label">Data *</label><input type="date" class="form-control" id="ba-d" value="${todayISO()}"/></div><div class="form-group" style="margin:0"><label class="form-label">Atividade *</label><input class="form-control" id="ba-a" placeholder="Ex: Formatura"/></div></div>`+tbl(['Membro','Cargo','Situação','Obs'],act.map(m=>`<tr data-ba="${m.id}"><td><strong>${esc(m.name)}</strong></td><td>${esc(getRank(m.rankId).name)}</td><td><select class="form-control ba-st" style="padding:5px;"><option>Presente</option><option>Ausente</option><option>Ausência justificada</option></select></td><td><input class="form-control ba-nt" style="padding:5px;"/></td></tr>`).join(''),460),
+        footerHtml:`<button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-close').click()">Cancelar</button><button type="button" class="btn btn-primary" id="ba-sv">Salvar</button>`
+      });
+      $('ba-sv').onclick = () => {
+        const date=$('ba-d').value, activity=$('ba-a').value.trim(); if (!date||!activity) return showToast('Informe data e atividade.','error');
+        const rows = [...document.querySelectorAll('[data-ba]')].map(tr => { const m=getMember(tr.dataset.ba); return { member_id:m.id, member_name:m.name, rank_id:m.rankId, date, activity, status:tr.querySelector('.ba-st').value, note:tr.querySelector('.ba-nt').value.trim(), responsible:currentUser.name }; });
+        closeModal();
+        runDbTask('Salvando chamada...', async () => { const {error}=await sb.from('bac_attendance').insert(rows); if(error)throw error; await addLog('Chamada em Lote',`${rows.length} registros em "${activity}".`); showToast('Chamada salva!','success'); });
+      };
+                                                                                                                       }
