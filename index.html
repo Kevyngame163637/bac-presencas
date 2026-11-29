@@ -659,3 +659,80 @@
       }
       mount();
           }
+/* 6. PROMOÇÕES */
+    function renderPromotions(el) {
+      const f = filters.promotions, list = db.movements.filter(mv => (!f.search || mv.memberName.toLowerCase().includes(f.search.toLowerCase()) || mv.reason.toLowerCase().includes(f.search.toLowerCase())) && (!f.type || mv.type===f.type));
+      el.innerHTML = `
+        <div class="page-header"><div class="page-header-info"><h2>Promoções e Rebaixamentos</h2><p>Movimentações hierárquicas oficiais.</p></div>${isAdmin()?`<div class="actions-row"><button type="button" class="btn btn-success" id="pr-up">↑ Promover</button><button type="button" class="btn btn-danger" id="pr-dn">↓ Rebaixar</button></div>`:''}</div>
+        <div class="filter-bar"><div class="form-group"><label class="form-label">Pesquisar</label><input class="form-control" id="pf-s" value="${esc(f.search)}" placeholder="Membro ou motivo..."/></div><div class="form-group"><label class="form-label">Tipo</label><select class="form-control" id="pf-t"><option value="">Todos</option><option value="Promoção" ${f.type==='Promoção'?'selected':''}>Promoção</option><option value="Rebaixamento" ${f.type==='Rebaixamento'?'selected':''}>Rebaixamento</option></select></div><button type="button" class="btn btn-secondary" id="pf-clr">Limpar</button></div>
+        ${!list.length ? emptyHtml('Nenhuma movimentação','Movimentações aparecerão aqui.', !db.movements.length&&isAdmin()?'Registrar':'', 'pr-empty') : tbl(['Data','Membro','Tipo','Anterior','Novo','Motivo','Resp.'],list.map(x=>`<tr><td>${formatDateBR(x.date)}</td><td>${profLink(x.memberId,x.memberName)}</td><td>${badgeStatus(x.type)}</td><td>${x.prevRankId}º ${esc(getRank(x.prevRankId).name)}</td><td><strong>${x.newRankId}º ${esc(getRank(x.newRankId).name)}</strong></td><td>${esc(x.reason)}</td><td style="font-size:12px;color:var(--tx2)">${esc(x.responsible)}</td></tr>`).join(''))}`;
+      bindInp('pf-s', v => { f.search=v; renderPromotions(el); });
+      $('pf-t').onchange = e => { f.type=e.target.value; renderPromotions(el); };
+      $('pf-clr').onclick = () => { filters.promotions={search:'',type:''}; renderPromotions(el); };
+      if (isAdmin()) { if($('pr-up'))$('pr-up').onclick=()=>openMovementModal(null,'Promoção'); if($('pr-dn'))$('pr-dn').onclick=()=>openMovementModal(null,'Rebaixamento'); if($('pr-empty'))$('pr-empty').onclick=()=>openMovementModal(null,'Promoção'); }
+    }
+
+    function openMovementModal(memberId = null, forcedMode = null) {
+      if (!db.members.length) return showToast('Cadastre membros primeiro.','warning');
+      const initM = memberId ? getMember(memberId) : db.members[0];
+      openModal({
+        title: forcedMode ? `${forcedMode} de Membro` : 'Alteração de Cargo',
+        bodyHtml:`<div class="form-group"><label class="form-label">Membro *</label><select class="form-control" id="mv-m" ${memberId?'disabled':''}>${db.members.map(m=>`<option value="${m.id}" ${m.id===initM.id?'selected':''}>${esc(m.name)} (${esc(m.code)})</option>`).join('')}</select></div><div class="grid-2" style="margin:0"><div class="form-group"><label class="form-label">Atual</label><input class="form-control" id="mv-cur" readonly/></div><div class="form-group"><label class="form-label">Novo Cargo *</label><select class="form-control" id="mv-new">${rankOptions()}</select></div></div><div class="grid-2" style="margin:0"><div class="form-group"><label class="form-label">Tipo</label><input class="form-control" id="mv-tp" readonly/></div><div class="form-group"><label class="form-label">Data *</label><input type="date" class="form-control" id="mv-dt" value="${todayISO()}"/></div></div><div class="form-group" style="margin:0"><label class="form-label">Motivo *</label><textarea class="form-control" id="mv-rs"></textarea></div>`,
+        footerHtml:`<button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-close').click()">Cancelar</button><button type="button" class="btn btn-primary" id="mv-sv">Confirmar</button>`
+      });
+      function sync(sug) { const m=getMember($('mv-m').value); if(!m)return; $('mv-cur').value=`${m.rankId}º — ${getRank(m.rankId).name}`; if(sug)$('mv-new').value=String(forcedMode==='Promoção'&&m.rankId<14?m.rankId+1:(forcedMode==='Rebaixamento'&&m.rankId>1?m.rankId-1:m.rankId)); const n=Number($('mv-new').value); $('mv-tp').value=n>m.rankId?'Promoção':(n<m.rankId?'Rebaixamento':'Sem alteração'); }
+      sync(true); $('mv-m').onchange=()=>sync(true); $('mv-new').onchange=()=>sync(false);
+      $('mv-sv').onclick = () => {
+        const m=getMember($('mv-m').value), newRank=Number($('mv-new').value), date=$('mv-dt').value, reason=$('mv-rs').value.trim();
+        if (!m||!date||!reason) return showToast('Preencha todos os campos.','error');
+        if (newRank===m.rankId) return showToast('Selecione um cargo diferente.','warning');
+        const type = newRank>m.rankId?'Promoção':'Rebaixamento';
+        if (forcedMode&&type!==forcedMode) return showToast(`Cargo inválido para ${forcedMode}.`,'error');
+        confirmAction({ title:`Confirmar ${type}`, message:`${m.name}: ${getRank(m.rankId).name} → ${getRank(newRank).name}?`, confirmLabel:type, danger:type==='Rebaixamento',
+          onConfirm: () => runDbTask('Registrando...', async () => {
+            const { error: e1 } = await sb.from('bac_members').update({ rank_id:newRank, updated_at:new Date().toISOString() }).eq('id', m.id); if (e1) throw e1;
+            const { error: e2 } = await sb.from('bac_movements').insert({ member_id:m.id, member_name:m.name, type, prev_rank_id:m.rankId, new_rank_id:newRank, reason, date, responsible:currentUser.name }); if (e2) throw e2;
+            await addLog(type, `${m.name}: ${getRank(m.rankId).name} → ${getRank(newRank).name}. Motivo: ${reason}`); showToast(`${type} registrada!`,'success');
+          })
+        });
+      };
+    }
+
+    /* 7. RELATÓRIOS */
+    function renderReports(el) {
+      const f = filters.reports, allowed = isAdmin() ? REPORT_TYPES : REPORT_TYPES.filter(r => (db.settings.viewerPermissions.allowedReports||[]).includes(r.id));
+      if (!allowed.length) { el.innerHTML = restrictedHtml('Nenhum relatório liberado.'); return; }
+      if (!allowed.some(r=>r.id===f.type)) f.type = allowed[0].id;
+      const data = buildReport(f);
+      el.innerHTML = `
+        <div class="print-only-header"><h2>${esc(db.settings.unitShort)} — ${esc(db.settings.unitFull)}</h2><p>${esc(data.title)} | ${new Date().toLocaleString('pt-BR')} | ${esc(currentUser.name)}</p></div>
+        <div class="page-header no-print"><div class="page-header-info"><h2>Relatórios</h2><p>Exportação CSV e impressão oficial.</p></div><div class="actions-row"><button type="button" class="btn btn-secondary" id="rp-csv">Exportar CSV</button><button type="button" class="btn btn-primary" onclick="window.print()">Imprimir</button></div></div>
+        <div class="filter-bar no-print">
+          <div class="form-group"><label class="form-label">Tipo</label><select class="form-control" id="rf-t">${allowed.map(r=>`<option value="${r.id}" ${f.type===r.id?'selected':''}>${esc(r.label)}</option>`).join('')}</select></div>
+          <div class="form-group"><label class="form-label">Nome</label><input class="form-control" id="rf-n" value="${esc(f.name)}" placeholder="Nome..."/></div>
+          <div class="form-group"><label class="form-label">Cargo</label><select class="form-control" id="rf-r"><option value="">Todos</option>${rankOptions(f.rankId)}</select></div>
+          <div class="form-group"><label class="form-label">Início</label><input type="date" class="form-control" id="rf-d1" value="${esc(f.startDate)}"/></div>
+          <div class="form-group"><label class="form-label">Fim</label><input type="date" class="form-control" id="rf-d2" value="${esc(f.endDate)}"/></div>
+          <button type="button" class="btn btn-secondary" id="rf-clr">Limpar</button>
+        </div>
+        <div class="card"><div class="card-header"><div class="card-title">${esc(data.title)}</div><span class="badge badge-red">${data.rows.length} registro(s)</span></div>${!data.rows.length?emptyHtml('Sem dados','Nenhum registro encontrado.'):tbl(data.headers.map(esc),data.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join(''))}</div>`;
+      $('rf-t').onchange = e => { f.type=e.target.value; renderReports(el); };
+      bindInp('rf-n', v => { f.name=v; renderReports(el); });
+      $('rf-r').onchange = e => { f.rankId=e.target.value; renderReports(el); }; $('rf-d1').onchange = e => { f.startDate=e.target.value; renderReports(el); }; $('rf-d2').onchange = e => { f.endDate=e.target.value; renderReports(el); };
+      $('rf-clr').onclick = () => { filters.reports={type:f.type,name:'',rankId:'',startDate:'',endDate:''}; renderReports(el); };
+      $('rp-csv').onclick = () => {
+        if (!data.rows.length) return showToast('Nada para exportar.','warning');
+        const csv = [data.headers, ...data.rows].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(';')).join('\r\n');
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'})); a.download = `BAC_${f.type}_${todayISO()}.csv`; a.click(); showToast('CSV exportado!','success');
+      };
+    }
+
+    function buildReport(f) {
+      const nm = s => !f.name || (s||'').toLowerCase().includes(f.name.toLowerCase()), rk = id => !f.rankId || Number(id)===Number(f.rankId), dt = d => (!f.startDate||d>=f.startDate)&&(!f.endDate||d<=f.endDate);
+      if (f.type==='members') return { title:'Relatório de Membros', headers:['ID','Nome','Cargo','Entrada','Situação'], rows:db.members.filter(m=>nm(m.name)&&rk(m.rankId)&&dt(m.joinedAt)).map(m=>[m.code,m.name,`${m.rankId}º ${getRank(m.rankId).name}`,formatDateBR(m.joinedAt),m.status]) };
+      if (['presences','absences','justifications'].includes(f.type)) { const st=f.type==='presences'?'Presente':(f.type==='absences'?'Ausente':'Ausência justificada'); return { title:REPORT_TYPES.find(x=>x.id===f.type).label, headers:['Data','Membro','Cargo','Atividade','Situação','Obs','Resp.'], rows:db.attendance.filter(a=>a.status===st&&nm(a.memberName)&&rk(a.rankId)&&dt(a.date)).map(a=>[formatDateBR(a.date),a.memberName,getRank(a.rankId).name,a.activity,a.status,a.note||'-',a.responsible]) }; }
+      if (f.type==='taf') { const rows=[]; db.tafs.forEach(t=>{if(!dt(t.date))return; t.participants.forEach(p=>{if(nm(p.memberName)&&rk(p.rankId))rows.push([formatDateBR(t.date),t.title,p.memberName,getRank(p.rankId).name,p.status,p.result,p.score||'-']);});}); return { title:'Relatório de TAF', headers:['Data','TAF','Membro','Cargo','Presença','Resultado','Nota'], rows }; }
+      if (f.type==='promotions'||f.type==='demotions') { const tp=f.type==='promotions'?'Promoção':'Rebaixamento'; return { title:REPORT_TYPES.find(x=>x.id===f.type).label, headers:['Data','Membro','Anterior','Novo','Motivo','Resp.'], rows:db.movements.filter(x=>x.type===tp&&nm(x.memberName)&&(rk(x.newRankId)||rk(x.prevRankId))&&dt(x.date)).map(x=>[formatDateBR(x.date),x.memberName,getRank(x.prevRankId).name,getRank(x.newRankId).name,x.reason,x.responsible]) }; }
+      if (f.type==='by_rank') return { title:'Relatório por Cargo', headers:['Ordem','Cargo','Total','Ativos','Inativos'], rows:OFFICIAL_RANKS.filter(r=>rk(r.id)).map(r=>{const ms=db.members.filter(m=>Number(m.rankId)===r.id&&nm(m.name)); return [`${r.id}º`,r.name,String(ms.length),String(ms.filter(x=>x.status==='Ativo').length),String(ms.filter(x=>x.status==='Inativo').length)];}) };
+      return { title:'Relatório de Ativos e Inativos', headers:['Situação','ID','Nome','Cargo','Entrada'], rows:db.members.filter(m=>nm(m.name)&&rk(m.rankId)&&dt(m.joinedAt)).sort((a,b)=>a.status.localeCompare(b.status)).map(m=>[m.status,m.code,m.name,getRank(m.rankId).name,formatDateBR(m.joinedAt)]) };
+        }
