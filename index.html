@@ -535,3 +535,129 @@
         </div>`;
       if (isAdmin()) $('d-new-m').onclick = () => openMemberModal();
     }
+/* 2. MEMBROS */
+    function renderMembers(el) {
+      const f = filters.members, list = db.members.filter(m => (!f.search || m.name.toLowerCase().includes(f.search.toLowerCase()) || m.code.toLowerCase().includes(f.search.toLowerCase())) && (!f.rankId || Number(m.rankId)===Number(f.rankId)) && (!f.status || m.status===f.status));
+      el.innerHTML = `
+        <div class="page-header"><div class="page-header-info"><h2>Membros da ${esc(db.settings.unitShort)}</h2><p>Todos que criaram login aparecem aqui com status Online. Quem não tiver login pode ser registrado abaixo.</p></div>${isAdmin()?`<button type="button" class="btn btn-primary" id="m-add">+ Registrar Membro</button>`:''}</div>
+        <div class="filter-bar">
+          <div class="form-group"><label class="form-label">Nome ou ID</label><input class="form-control" id="mf-s" value="${esc(f.search)}" placeholder="Buscar..."/></div>
+          <div class="form-group"><label class="form-label">Cargo</label><select class="form-control" id="mf-r"><option value="">Todos</option>${rankOptions(f.rankId)}</select></div>
+          <div class="form-group"><label class="form-label">Situação</label><select class="form-control" id="mf-st"><option value="">Todas</option><option ${f.status==='Ativo'?'selected':''}>Ativo</option><option ${f.status==='Inativo'?'selected':''}>Inativo</option><option ${f.status==='Banido'?'selected':''}>Banido</option><option ${f.status==='Expulso'?'selected':''}>Expulso</option></select></div>
+          <button type="button" class="btn btn-secondary" id="mf-clr">Limpar</button>
+        </div>
+        ${!list.length ? emptyHtml('Nenhum membro encontrado','Os membros que criam conta aparecem aqui automaticamente.', isAdmin()?'+ Registrar Membro':'', 'm-empty-add') :
+          tbl(['Online','ID','Nome','Cargo','Entrada','Situação','Ações'], list.map(m=>`<tr><td>${isOnline(m)?'<span class="badge badge-success"><span class="online-dot"></span>Online</span>':'<span class="badge badge-neutral"><span class="offline-dot"></span>Offline</span>'}</td><td><code>${esc(m.code)}</code></td><td><strong>${nameWithCrown(m)}</strong>${m.username?'':` <small style="color:var(--tx3)">(Sem login)</small>`}</td><td><span class="badge badge-red">${m.rankId}º ${esc(getRank(m.rankId).name)}</span></td><td>${formatDateBR(m.joinedAt)}</td><td>${badgeStatus(m.status)}</td><td><div class="actions-row"><button type="button" class="btn btn-secondary btn-sm" onclick="window.__bacNav('member-profile','${m.id}')">Perfil</button>${isAdmin()?`<button type="button" class="btn btn-secondary btn-sm" data-me="${m.id}">Editar</button><button type="button" class="btn btn-warning btn-sm" data-mr="${m.id}">Cargo</button>${m.status==='Ativo'?`<button type="button" class="btn btn-danger btn-sm" data-ban="${m.id}">Banir</button><button type="button" class="btn btn-danger btn-sm" data-exp="${m.id}">Expulsar</button>`:`<button type="button" class="btn btn-success btn-sm" data-act="${m.id}">Reativar</button>`}`:''}</div></td></tr>`).join(''))}`;
+      bindInp('mf-s', v => { f.search=v; renderMembers(el); });
+      $('mf-r').onchange = e => { f.rankId=e.target.value; renderMembers(el); }; $('mf-st').onchange = e => { f.status=e.target.value; renderMembers(el); };
+      $('mf-clr').onclick = () => { filters.members={search:'',rankId:'',status:''}; renderMembers(el); };
+      if (isAdmin()) {
+        if ($('m-add')) $('m-add').onclick = () => openMemberModal(); if ($('m-empty-add')) $('m-empty-add').onclick = () => openMemberModal();
+        el.querySelectorAll('[data-me]').forEach(b => b.onclick = () => openMemberModal(b.dataset.me));
+        el.querySelectorAll('[data-mr]').forEach(b => b.onclick = () => openMovementModal(b.dataset.mr));
+        el.querySelectorAll('[data-ban]').forEach(b => b.onclick = () => punishMemberModal(b.dataset.ban,'Banido'));
+        el.querySelectorAll('[data-exp]').forEach(b => b.onclick = () => punishMemberModal(b.dataset.exp,'Expulso'));
+        el.querySelectorAll('[data-act]').forEach(b => b.onclick = () => reactivateMember(b.dataset.act));
+      }
+    }
+
+    function openMemberModal(memberId = null) {
+      if (!isAdmin()) return;
+      const m = memberId ? getMember(memberId) : null;
+      let num = db.members.length + 1, sug = m ? m.code : `BAC-${String(num).padStart(3,'0')}`;
+      if (!m) while (db.members.some(x => x.code.toLowerCase() === sug.toLowerCase())) { num++; sug = `BAC-${String(num).padStart(3,'0')}`; }
+      openModal({
+        title: m ? `Editar — ${m.name}` : 'Registrar Membro (Sem Login ou Novo)',
+        bodyHtml: `<div class="grid-2" style="margin:0"><div class="form-group"><label class="form-label">Nome *</label><input class="form-control" id="mm-n" value="${esc(m?m.name:'')}"/></div><div class="form-group"><label class="form-label">ID *</label><input class="form-control" id="mm-c" value="${esc(sug)}"/></div></div><div class="grid-2" style="margin:0"><div class="form-group"><label class="form-label">Cargo *</label><select class="form-control" id="mm-r" ${m?'disabled':''}>${rankOptions(m?m.rankId:1)}</select></div><div class="form-group"><label class="form-label">Entrada *</label><input type="date" class="form-control" id="mm-j" value="${esc(m?m.joinedAt:todayISO())}"/></div></div><div class="grid-2" style="margin:0"><div class="form-group"><label class="form-label">Usuário (opcional)</label><input class="form-control" id="mm-u" value="${esc(m&&m.username?m.username:'')}" placeholder="Se quiser login"/></div><div class="form-group"><label class="form-label">Senha (opcional)</label><input type="password" class="form-control" id="mm-p" placeholder="${m?'Vazio = manter':'Opcional'}"/></div></div><div class="form-group" style="margin:0"><label class="form-label">Observações</label><textarea class="form-control" id="mm-o">${esc(m?m.notes:'')}</textarea></div>`,
+        footerHtml: `<button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-close').click()">Cancelar</button><button type="button" class="btn btn-primary" id="mm-sv">Salvar</button>`
+      });
+      $('mm-sv').onclick = () => {
+        const name=$('mm-n').value.trim(), code=$('mm-c').value.trim(), rank_id=Number($('mm-r').value), joined_at=$('mm-j').value, username=$('mm-u').value.trim()||null, password=$('mm-p').value||null, notes=$('mm-o').value.trim();
+        if (!name || !code || !joined_at) return showToast('Preencha nome, ID e data.','error');
+        if (db.members.some(x => x.code.toLowerCase()===code.toLowerCase() && (!m || x.id!==m.id))) return showToast('ID já existente.','error');
+        if (username && db.members.some(x => x.username && x.username.toLowerCase()===username.toLowerCase() && (!m || x.id!==m.id))) return showToast('Usuário já em uso.','error');
+        closeModal();
+        runDbTask(m?'Atualizando...':'Registrando...', async () => {
+          if (m) {
+            const pay = { name, code, joined_at, username, notes, updated_at:new Date().toISOString() };
+            if (password) pay.password = password;
+            const { error } = await sb.from('bac_members').update(pay).eq('id', m.id); if (error) throw error;
+            await addLog('Edição de Membro', `Dados de ${name} (${code}) atualizados.`); showToast('Membro atualizado!','success');
+          } else {
+            const { error } = await sb.from('bac_members').insert({ name, code, rank_id, joined_at, username, password, role:'MEMBRO', status:'Ativo', notes }); if (error) throw error;
+            await addLog('Registro de Membro', `Membro registrado: ${name} (${code}) — ${getRank(rank_id).name}.`); showToast('Membro registrado!','success');
+          }
+        });
+      };
+    }
+
+    function punishMemberModal(id, mode) {
+      const m = getMember(id); if (!m) return;
+      if (m.id === currentUser.id) return showToast('Você não pode banir/expulsar a si mesmo.','warning');
+      openModal({
+        title: `${mode === 'Banido' ? 'Banir' : 'Expulsar'} Membro — ${m.name}`,
+        bodyHtml: `<p style="color:var(--tx2);margin-bottom:10px;">Ao confirmar, <strong>${esc(m.name)}</strong> perderá o acesso ao sistema e ficará marcado como <strong>${mode}</strong>.</p><div class="form-group" style="margin:0"><label class="form-label">Motivo *</label><textarea class="form-control" id="pm-rs" placeholder="Descreva o motivo..."></textarea></div>`,
+        footerHtml: `<button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-close').click()">Cancelar</button><button type="button" class="btn btn-danger" id="pm-ok">Confirmar ${mode==='Banido'?'Banimento':'Expulsão'}</button>`
+      });
+      $('pm-ok').onclick = () => {
+        const reason = $('pm-rs').value.trim(); if (!reason) return showToast('Informe o motivo.','error');
+        closeModal();
+        runDbTask('Aplicando punição...', async () => {
+          const { error } = await sb.from('bac_members').update({ status:mode, ban_reason:reason, role:'MEMBRO', last_seen:null, updated_at:new Date().toISOString() }).eq('id', m.id);
+          if (error) throw error;
+          await addLog(mode==='Banido'?'Banimento':'Expulsão', `${m.name} (${m.code}) foi ${mode.toLowerCase()}. Motivo: ${reason}`);
+          showToast(`${m.name} foi ${mode.toLowerCase()}.`,'success');
+        });
+      };
+    }
+
+    function reactivateMember(id) {
+      const m = getMember(id); if (!m) return;
+      confirmAction({ title:'Reativar Membro', message:`Reativar ${m.name} (${m.code}) para Ativo?`, confirmLabel:'Reativar',
+        onConfirm: () => runDbTask('Reativando...', async () => {
+          const { error } = await sb.from('bac_members').update({ status:'Ativo', ban_reason:'', updated_at:new Date().toISOString() }).eq('id', m.id);
+          if (error) throw error; await addLog('Reativação', `${m.name} (${m.code}) reativado.`); showToast('Membro reativado!','success');
+        })
+      });
+    }
+
+    /* PERFIL */
+    function renderMemberProfile(el) {
+      const m = getMember(selectedMemberId);
+      if (!m) { el.innerHTML = emptyHtml('Membro não encontrado','Selecione um membro.','Voltar','p-bk'); $('p-bk').onclick=()=>navigateTo('members'); return; }
+      const movs = db.movements.filter(x=>x.memberId===m.id), atts = db.attendance.filter(x=>x.memberId===m.id), tafs = [];
+      db.tafs.forEach(t => { const p = t.participants.find(x=>x.memberId===m.id); if (p) tafs.push({t,p}); });
+      const ini = m.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+
+      el.innerHTML = `
+        <div class="page-header"><button type="button" class="btn btn-secondary" onclick="window.__bacNav('members')">← Voltar</button><div class="actions-row">${isAdmin()?`<button type="button" class="btn btn-secondary" id="p-ed">Editar</button><button type="button" class="btn btn-warning" id="p-mv">Promover / Rebaixar</button>${m.status==='Ativo'?`<button type="button" class="btn btn-danger" id="p-ban">Banir</button><button type="button" class="btn btn-danger" id="p-exp">Expulsar</button>`:`<button type="button" class="btn btn-success" id="p-act">Reativar</button>`}`:''}</div></div>
+        <div class="profile-banner"><div class="profile-identity"><div class="profile-avatar">${esc(ini)}</div><div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><h2 style="font-size:20px;">${nameWithCrown(m)}</h2>${badgeStatus(m.status)} ${isOnline(m)?'<span class="badge badge-success"><span class="online-dot"></span>Online</span>':''}</div><div style="color:var(--tx2);font-size:13px;margin-top:3px;">ID: <code>${esc(m.code)}</code> • Cargo: <strong style="color:#fca5a5">${m.rankId}º ${esc(getRank(m.rankId).name)}</strong> • Entrada: ${formatDateBR(m.joinedAt)}</div>${m.banReason?`<div style="color:#f87171;font-size:12.5px;margin-top:4px;">Motivo (${esc(m.status)}): ${esc(m.banReason)}</div>`:''}</div></div><div style="display:flex;gap:14px;"><div><div class="stat-label">Presenças</div><strong>${atts.filter(a=>a.status==='Presente').length}</strong></div><div><div class="stat-label">TAFs</div><strong>${tafs.length}</strong></div><div><div class="stat-label">Mov.</div><strong>${movs.length}</strong></div></div></div>
+        <div class="card" style="margin-bottom:14px;"><div class="card-header"><div class="card-title">Observações Administrativas</div></div>${isAdmin()?`<textarea class="form-control" id="p-obs" style="margin-bottom:8px;">${esc(m.notes)}</textarea><button type="button" class="btn btn-primary btn-sm" id="p-obs-sv">Salvar Observação</button>`:`<p style="color:var(--tx2)">${esc(m.notes||'Sem observações.')}</p>`}</div>
+        <div class="grid-2">
+          <div class="card"><div class="card-header"><div class="card-title">Promoções e Rebaixamentos</div></div>${!movs.length?'<p style="color:var(--tx3)">Nenhuma movimentação.</p>':tbl(['Data','Tipo','De → Para','Motivo'],movs.map(x=>`<tr><td>${formatDateBR(x.date)}</td><td>${badgeStatus(x.type)}</td><td>${esc(getRank(x.prevRankId).name)} → <strong>${esc(getRank(x.newRankId).name)}</strong></td><td>${esc(x.reason)}</td></tr>`).join(''),360)}</div>
+          <div class="card"><div class="card-header"><div class="card-title">Participações em TAF</div></div>${!tafs.length?'<p style="color:var(--tx3)">Nenhum TAF.</p>':tbl(['Data','TAF','Presença','Resultado'],tafs.map(x=>`<tr><td>${formatDateBR(x.t.date)}</td><td><strong>${esc(x.t.title)}</strong></td><td>${badgeStatus(x.p.status)}</td><td>${badgeStatus(x.p.result)} ${x.p.score?`(${esc(x.p.score)})`:''}</td></tr>`).join(''),360)}</div>
+        </div>
+        <div class="card"><div class="card-header"><div class="card-title">Histórico de Presenças</div></div>${!atts.length?'<p style="color:var(--tx3)">Nenhum registro.</p>':tbl(['Data','Atividade','Situação','Obs','Resp.'],atts.map(a=>`<tr><td>${formatDateBR(a.date)}</td><td>${esc(a.activity)}</td><td>${badgeStatus(a.status)}</td><td>${esc(a.note||'-')}</td><td>${esc(a.responsible)}</td></tr>`).join(''))}</div>`;
+      if (isAdmin()) {
+        $('p-ed').onclick = () => openMemberModal(m.id); $('p-mv').onclick = () => openMovementModal(m.id);
+        if ($('p-ban')) $('p-ban').onclick = () => punishMemberModal(m.id,'Banido');
+        if ($('p-exp')) $('p-exp').onclick = () => punishMemberModal(m.id,'Expulso');
+        if ($('p-act')) $('p-act').onclick = () => reactivateMember(m.id);
+        $('p-obs-sv').onclick = () => runDbTask('Salvando...', async () => {
+          const { error } = await sb.from('bac_members').update({ notes:$('p-obs').value.trim(), updated_at:new Date().toISOString() }).eq('id', m.id);
+          if (error) throw error; await addLog('Observação', `Observação de ${m.name} atualizada.`); showToast('Observação salva!','success');
+        });
+      }
+    }
+
+    /* 3. HIERARQUIA */
+    function renderHierarchy(el) {
+      el.innerHTML = `
+        <div class="page-header"><div class="page-header-info"><h2>Hierarquia Oficial da ${esc(db.settings.unitShort)}</h2><p>14 cargos oficiais fixos. Quem é Administrador possui a coroa 👑 ao lado do nome.</p></div><span class="badge badge-red">14 Cargos</span></div>
+        <div class="rank-accordion">${OFFICIAL_RANKS.map(r => {
+          const ms=db.members.filter(m=>Number(m.rankId)===r.id), act=ms.filter(m=>m.status==='Ativo').length;
+          return `<div class="rank-card"><button type="button" class="rank-header" data-rt="${r.id}"><div class="rank-left"><div class="rank-num">${r.id}º</div><div><strong>${esc(r.name)}</strong><div style="font-size:12px;color:var(--tx2);">Nível ${r.id} de 14</div></div></div><div class="actions-row"><span class="badge badge-neutral">${ms.length} membro(s)</span><span class="badge badge-success">${act} ativo(s)</span></div></button><div class="rank-body" id="rb-${r.id}">${!ms.length?`<p style="color:var(--tx3)">Nenhum membro neste cargo.</p>`:tbl(['Status','ID','Nome','Situação','Ação'],ms.map(m=>`<tr><td>${isOnline(m)?'<span class="online-dot"></span>Online':'<span class="offline-dot"></span>Offline'}</td><td><code>${esc(m.code)}</code></td><td><strong>${nameWithCrown(m)}</strong></td><td>${badgeStatus(m.status)}</td><td><button type="button" class="btn btn-secondary btn-sm" onclick="window.__bacNav('member-profile','${m.id}')">Perfil</button></td></tr>`).join(''),420)}</div></div>`;
+        }).join('')}</div>`;
+      el.querySelectorAll('[data-rt]').forEach(b => b.onclick = () => $('rb-'+b.dataset.rt).classList.toggle('open'));
+          }
+    
