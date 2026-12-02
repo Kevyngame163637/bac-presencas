@@ -79,7 +79,7 @@
     .btn-sm{padding:5px 9px;font-size:12px}
 
     .filter-bar{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:12px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
-    .form-group{display:flex;flex-direction:column;gap:4px;margin-bottom:11px}.filter-bar .form-group{margin-bottom:0;flex:1 1 155px}
+    .form-group{display:flex;flex-direction:column;gap:4px;margin-bottom:11px}.filter-bar .form-group{margin-bottom:0;flex:1 1 150px}
     .form-label{font-size:12px;font-weight:600;color:var(--tx2)}
     .form-control{width:100%;background:var(--bg);border:1px solid var(--bd2);border-radius:var(--rs);color:var(--tx);padding:8px 10px;font-size:13px;font-family:inherit;outline:none}
     .form-control:focus{border-color:var(--red2)}textarea.form-control{resize:vertical;min-height:70px}
@@ -90,13 +90,17 @@
     th{background:var(--elev);color:var(--tx2);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
     tr:last-child td{border-bottom:none}tbody tr:hover{background:rgba(255,255,255,.025)}
 
-    .badge{display:inline-flex;align-items:center;padding:3px 8px;border-radius:99px;font-size:11.5px;font-weight:600;white-space:nowrap;border:1px solid transparent}
+    .badge{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:99px;font-size:11.5px;font-weight:600;white-space:nowrap;border:1px solid transparent}
     .badge-success{background:var(--ok-s);color:#4ade80;border-color:rgba(22,163,74,.35)}
     .badge-danger{background:var(--er-s);color:#f87171;border-color:rgba(220,38,38,.35)}
     .badge-warning{background:var(--wr-s);color:#fbbf24;border-color:rgba(217,119,6,.35)}
     .badge-info{background:var(--in-s);color:#60a5fa;border-color:rgba(37,99,235,.35)}
     .badge-neutral{background:var(--elev);color:var(--tx2);border-color:var(--bd2)}
     .badge-red{background:var(--red-s);color:#fca5a5;border-color:rgba(185,28,28,.45)}
+
+    .online-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 6px #22c55e;margin-right:4px}
+    .offline-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#52525b;margin-right:4px}
+    .crown{color:#facc15;font-size:14px;margin-left:3px}
 
     .empty-state{text-align:center;padding:36px 16px;background:var(--card);border:1px dashed var(--bd2);border-radius:var(--r);display:flex;flex-direction:column;align-items:center;gap:9px}
     .empty-state p{font-size:13px;color:var(--tx2);max-width:420px}
@@ -116,6 +120,17 @@
     .rank-header:hover{background:var(--elev)}.rank-left{display:flex;align-items:center;gap:11px}
     .rank-num{width:28px;height:28px;border-radius:6px;background:var(--red-s);border:1px solid rgba(185,28,28,.45);color:#fca5a5;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
     .rank-body{padding:0 15px 13px;border-top:1px solid var(--bd);display:none}.rank-body.open{display:block;padding-top:11px}
+
+    .chat-wrap{display:flex;flex-direction:column;height:calc(100vh - 205px);min-height:360px;background:var(--card);border:1px solid var(--bd);border-radius:var(--r);overflow:hidden}
+    .chat-messages{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+    .chat-msg{background:var(--elev);border:1px solid var(--bd);border-radius:var(--rs);padding:9px 12px;max-width:85%;align-self:flex-start}
+    .chat-msg.mine{background:rgba(185,28,28,.18);border-color:rgba(185,28,28,.45);align-self:flex-end}
+    .chat-meta{font-size:11.5px;color:var(--tx2);margin-bottom:3px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .chat-form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--bd);background:var(--bg2)}
+
+    .slot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:14px}
+    .slot-card{background:var(--bg);border:1px solid var(--bd2);border-radius:var(--rs);padding:12px}
+    .slot-card.filled{border-color:rgba(250,204,21,.45);background:rgba(250,204,21,.05)}
 
     .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:14px;z-index:500}
     .modal-backdrop.open{display:flex}
@@ -148,6 +163,7 @@
       <div id="loading-msg" style="color:var(--tx2);font-size:12px;margin-top:4px;">Conectando ao servidor...</div>
     </div>
   </div>
+
   <div id="toast-container"></div>
 
   <div id="login-screen" class="auth-screen" style="display:none;">
@@ -167,15 +183,14 @@
         <div class="form-group"><label class="form-label" for="login-username">Usuário</label><input class="form-control" id="login-username" type="text" placeholder="Digite seu usuário" required /></div>
         <div class="form-group"><label class="form-label" for="login-password">Senha</label><input class="form-control" id="login-password" type="password" placeholder="Digite sua senha" required /></div>
         <button type="submit" class="btn btn-primary" style="width:100%;margin-top:6px;">Entrar no Painel</button>
-        <div class="login-hint"><strong>Acessos iniciais:</strong><br/>• Admin: <code>admin</code> / <code>bac2026</code><br/>• Visualizador: <code>visualizador</code> / <code>bac123</code></div>
+        <div class="login-hint">Ainda não tem acesso? Toque em <strong>Criar Conta</strong> acima para entrar na BAC e aparecer online.</div>
       </form>
       <form id="register-form" style="display:none;">
-        <div class="form-group"><label class="form-label" for="reg-name">Nome completo *</label><input class="form-control" id="reg-name" type="text" placeholder="Seu nome na BAC" required /></div>
-        <div class="form-group"><label class="form-label" for="reg-username">Usuário (login) *</label><input class="form-control" id="reg-username" type="text" placeholder="Ex: joao.silva" required /></div>
+        <div class="form-group"><label class="form-label" for="reg-name">Seu Nome na BAC *</label><input class="form-control" id="reg-name" type="text" placeholder="Ex: Rafael Silva" required /></div>
+        <div class="form-group"><label class="form-label" for="reg-username">Usuário (login) *</label><input class="form-control" id="reg-username" type="text" placeholder="Ex: rafael.silva" required /></div>
         <div class="form-group"><label class="form-label" for="reg-password">Senha *</label><input class="form-control" id="reg-password" type="password" placeholder="Mínimo 4 caracteres" required /></div>
         <div class="form-group"><label class="form-label" for="reg-password2">Confirmar senha *</label><input class="form-control" id="reg-password2" type="password" placeholder="Repita a senha" required /></div>
-        <button type="submit" class="btn btn-primary" style="width:100%;margin-top:6px;">Criar Conta</button>
-        <div class="login-hint">Novas contas entram como <strong>VISUALIZADOR</strong>. Um Administrador pode alterar o nível em <em>Administração</em>.</div>
+        <button type="submit" class="btn btn-primary" style="width:100%;margin-top:6px;">Criar Conta e Entrar</button>
       </form>
     </div>
   </div>
@@ -196,7 +211,7 @@
     <div class="main-wrapper">
       <header class="topbar">
         <div class="topbar-left"><button type="button" class="mobile-menu-btn" id="mobile-menu-btn">☰</button><div class="page-heading" id="topbar-title">Início</div></div>
-        <div class="topbar-right"><button type="button" class="btn btn-secondary btn-sm" id="btn-sync">↻ Sincronizar</button><span class="badge badge-red" id="topbar-role-badge">ADMINISTRADOR</span></div>
+        <div class="topbar-right"><button type="button" class="btn btn-secondary btn-sm" id="btn-sync">↻ Sincronizar</button><span class="badge badge-neutral" id="topbar-role-badge">MEMBRO</span></div>
       </header>
       <main class="content-area" id="main-content"></main>
     </div>
@@ -215,6 +230,8 @@
 
     const SUPABASE_URL = 'https://qgkjmnhkoinxwjiienvr.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_MlZ0dI-SLOdl1kdxb7YW4w_DtWKvvNk';
+    const MAX_ADMINS = 4;
+    const CHAT_TTL_MS = 30 * 60 * 1000;
     const OFFICIAL_RANKS = [
       {id:1,name:'Candidato'},{id:2,name:'Praças'},{id:3,name:'Graduados'},{id:4,name:'Oficiais'},
       {id:5,name:'Alto Escalão'},{id:6,name:'Sub comandante'},{id:7,name:'Comandante'},{id:8,name:'Donos BAC'},
@@ -223,6 +240,7 @@
     ];
     const MENU_ITEMS = [
       {id:'dashboard',label:'Início',section:'Operacional',icon:'<rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/>'},
+      {id:'chat',label:'Chat BAC',section:'Operacional',icon:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'},
       {id:'members',label:'Membros',section:'Operacional',icon:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>'},
       {id:'hierarchy',label:'Hierarquia',section:'Operacional',icon:'<polygon points="12 2 15 9 22 9 17 14 19 21 12 17 5 21 7 14 2 9 9 9"/>'},
       {id:'attendance',label:'Presenças',section:'Controle',icon:'<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'},
@@ -239,11 +257,11 @@
       {id:'demotions',label:'Relatório de rebaixamentos'},{id:'by_rank',label:'Relatório por cargo'},{id:'active_inactive',label:'Relatório de membros ativos e inativos'}
     ];
 
-    const SESSION_KEY = 'bac_sb_session_v1';
-    let sb = null, currentUser = null, currentPage = 'dashboard', selectedMemberId = null;
+    const SESSION_KEY = 'bac_sb_session_v2';
+    let sb = null, currentUser = null, currentPage = 'dashboard', selectedMemberId = null, syncTimer = null, chatTimer = null;
     const db = {
-      settings: { unitShort:'BAC', unitFull:'Batalhão de Ações de Comandos', requireLogin:true, viewerPermissions:{ canViewHistory:false, allowedReports:['members','presences','taf','by_rank','active_inactive'] } },
-      users: [], members: [], movements: [], attendance: [], tafs: [], logs: []
+      settings: { unitShort:'BAC', unitFull:'Batalhão de Ações de Comandos', adminSecret:'Rafalindo177', chatLastCleared:new Date().toISOString() },
+      members: [], movements: [], attendance: [], tafs: [], logs: [], chat: []
     };
     const filters = {
       members:{search:'',rankId:'',status:''}, attendance:{search:'',rankId:'',status:'',startDate:'',endDate:''},
@@ -261,6 +279,9 @@
     const getRank = id => OFFICIAL_RANKS.find(r => r.id === Number(id)) || {id:0,name:'Não definido'};
     const getMember = id => db.members.find(m => m.id === id) || null;
     const isAdmin = () => currentUser && currentUser.role === 'ADMINISTRADOR';
+    const isOnline = m => m && m.lastSeen && (Date.now() - new Date(m.lastSeen).getTime()) < 75000 && m.status === 'Ativo';
+    const crownHtml = '<span class="crown" title="Administrador">👑</span>';
+    const nameWithCrown = m => `${esc(m.name)}${m.role==='ADMINISTRADOR' ? crownHtml : ''}`;
     const setLoading = (show, msg = 'Sincronizando...') => { $('loading-msg').textContent = msg; $('loading-screen').classList.toggle('hidden', !show); };
 
     function showToast(msg, type = 'info') {
@@ -287,36 +308,66 @@
       $('login-unit-full').textContent = `${db.settings.unitFull} — Acesso Online`;
       $('brand-short').textContent = db.settings.unitShort; $('brand-full').textContent = db.settings.unitFull;
       if (currentUser) {
-        $('sidebar-user-name').textContent = currentUser.name; $('sidebar-user-role').textContent = currentUser.role;
-        $('topbar-role-badge').textContent = currentUser.role;
-        $('topbar-role-badge').className = isAdmin() ? 'badge badge-red' : 'badge badge-info';
+        $('sidebar-user-name').innerHTML = nameWithCrown(currentUser);
+        $('sidebar-user-role').textContent = `${currentUser.role} • ${getRank(currentUser.rankId).name}`;
+        $('topbar-role-badge').innerHTML = isAdmin() ? '👑 ADMINISTRADOR' : 'MEMBRO';
+        $('topbar-role-badge').className = isAdmin() ? 'badge badge-red' : 'badge badge-neutral';
       }
     }
     const withTimeout = (p, ms, msg) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(msg)), ms))]);
 
+    async function checkChatReset() {
+      const last = new Date(db.settings.chatLastCleared || Date.now()).getTime();
+      if (Date.now() - last >= CHAT_TTL_MS) {
+        const nowIso = new Date().toISOString();
+        await sb.from('bac_chat').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+        await sb.from('bac_settings').update({ chat_last_cleared: nowIso, updated_at: nowIso }).eq('id', 1);
+        db.settings.chatLastCleared = nowIso;
+        db.chat = [];
+      }
+    }
+
+    async function touchOnline() {
+      if (!sb || !currentUser) return;
+      const nowIso = new Date().toISOString();
+      await sb.from('bac_members').update({ last_seen: nowIso }).eq('id', currentUser.id);
+    }
+
     async function syncAll() {
       if (!sb) throw new Error('Cliente Supabase não inicializado.');
-      const [s, u, m, mv, tf, tp, at, lg] = await Promise.all([
+      const [s, m, mv, tf, tp, at, lg, ch] = await Promise.all([
         sb.from('bac_settings').select('*').eq('id', 1).maybeSingle(),
-        sb.from('bac_users').select('*').order('created_at', { ascending: true }),
         sb.from('bac_members').select('*').order('rank_id', { ascending: false }).order('name', { ascending: true }),
         sb.from('bac_movements').select('*').order('date', { ascending: false }).order('created_at', { ascending: false }),
         sb.from('bac_tafs').select('*').order('date', { ascending: false }).order('created_at', { ascending: false }),
         sb.from('bac_taf_participants').select('*'),
         sb.from('bac_attendance').select('*').order('date', { ascending: false }).order('created_at', { ascending: false }),
-        sb.from('bac_logs').select('*').order('created_at', { ascending: false }).limit(500)
+        sb.from('bac_logs').select('*').order('created_at', { ascending: false }).limit(500),
+        sb.from('bac_chat').select('*').order('created_at', { ascending: true }).limit(200)
       ]);
-      const err = [s,u,m,mv,tf,tp,at,lg].find(r => r.error); if (err) throw err.error;
-      if (s.data) db.settings = { unitShort:s.data.unit_short||'BAC', unitFull:s.data.unit_full||'Batalhão de Ações de Comandos', requireLogin:s.data.require_login!==false, viewerPermissions:{ canViewHistory:!!s.data.viewer_can_view_history, allowedReports:s.data.viewer_allowed_reports||[] } };
-      db.users = (u.data||[]).map(x => ({ id:x.id, username:x.username, name:x.name, password:x.password, role:x.role, active:x.active }));
-      db.members = (m.data||[]).map(x => ({ id:x.id, code:x.code, name:x.name, rankId:x.rank_id, joinedAt:x.joined_at, status:x.status, notes:x.notes||'' }));
+      const err = [s,m,mv,tf,tp,at,lg,ch].find(r => r.error); if (err) throw err.error;
+      if (s.data) db.settings = { unitShort:s.data.unit_short||'BAC', unitFull:s.data.unit_full||'Batalhão de Ações de Comandos', adminSecret:s.data.admin_secret||'Rafalindo177', chatLastCleared:s.data.chat_last_cleared||new Date().toISOString() };
+      db.members = (m.data||[]).map(x => ({ id:x.id, code:x.code, name:x.name, username:x.username, password:x.password, role:x.role||'MEMBRO', rankId:x.rank_id, joinedAt:x.joined_at, status:x.status, banReason:x.ban_reason||'', notes:x.notes||'', lastSeen:x.last_seen }));
       db.movements = (mv.data||[]).map(x => ({ id:x.id, memberId:x.member_id, memberName:x.member_name, type:x.type, prevRankId:x.prev_rank_id, newRankId:x.new_rank_id, reason:x.reason, date:x.date, responsible:x.responsible }));
       const pMap = {};
       (tp.data||[]).forEach(p => { (pMap[p.taf_id] = pMap[p.taf_id]||[]).push({ id:p.id, memberId:p.member_id, memberName:p.member_name, rankId:p.rank_id, status:p.status, result:p.result, score:p.score||'', note:p.note||'' }); });
       db.tafs = (tf.data||[]).map(x => ({ id:x.id, title:x.title, date:x.date, location:x.location||'', description:x.description||'', responsible:x.responsible, participants:pMap[x.id]||[] }));
       db.attendance = (at.data||[]).map(x => ({ id:x.id, memberId:x.member_id, memberName:x.member_name, rankId:x.rank_id, date:x.date, activity:x.activity, status:x.status, note:x.note||'', responsible:x.responsible, tafId:x.taf_id }));
       db.logs = (lg.data||[]).map(x => ({ id:x.id, date:x.date, time:x.time, category:x.category, responsible:x.responsible, description:x.description }));
-      if (currentUser) { const f = db.users.find(x => x.id === currentUser.id); if (f) currentUser = f; }
+      db.chat = (ch.data||[]).filter(c => new Date(c.created_at).getTime() >= new Date(db.settings.chatLastCleared).getTime()).map(c => ({ id:c.id, memberId:c.member_id, memberName:c.member_name, rankId:c.rank_id, isAdmin:c.is_admin, message:c.message, createdAt:c.created_at }));
+      await checkChatReset();
+
+      if (currentUser) {
+        const fresh = db.members.find(x => x.id === currentUser.id);
+        if (!fresh || fresh.status === 'Banido' || fresh.status === 'Expulso') {
+          const st = fresh ? fresh.status : 'Removido', rs = fresh && fresh.banReason ? ` Motivo: ${fresh.banReason}` : '';
+          lsDel(SESSION_KEY); currentUser = null; stopTimers();
+          $('app-shell').classList.remove('active'); $('login-screen').style.display = 'flex';
+          showToast(`Acesso encerrado (${st}).${rs}`, 'error');
+          return;
+        }
+        currentUser = fresh;
+      }
       updateUserChrome();
     }
 
@@ -330,15 +381,36 @@
       catch (err) { showToast('Erro: ' + (err.message || err), 'error'); }
       finally { setLoading(false); }
     }
+    function stopTimers() {
+      if (syncTimer) { clearInterval(syncTimer); syncTimer = null; }
+      if (chatTimer) { clearInterval(chatTimer); chatTimer = null; }
+    }
+
+    function startTimers() {
+      stopTimers();
+      syncTimer = setInterval(async () => {
+        if (!currentUser || !sb) return;
+        if ($('modal-backdrop').classList.contains('open')) return;
+        try {
+          await touchOnline();
+          await syncAll();
+          if (!currentUser) return;
+          if (currentPage === 'chat') { updateChatBoxOnly(); return; }
+          const tag = document.activeElement ? document.activeElement.tagName : '';
+          if (!['INPUT','TEXTAREA','SELECT'].includes(tag)) renderCurrentPage();
+        } catch(e){}
+      }, 10000);
+    }
+
     async function boot() {
       try {
-        if (!window.supabase || typeof window.supabase.createClient !== 'function') throw new Error('Biblioteca Supabase não carregou. Abra por um link online ou verifique a internet.');
+        if (!window.supabase || typeof window.supabase.createClient !== 'function') throw new Error('Biblioteca Supabase não carregou.');
         sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         await withTimeout(syncAll(), 15000, 'Tempo esgotado ao conectar ao Supabase.');
-        const savedId = lsGet(SESSION_KEY), found = savedId ? db.users.find(u => u.id === savedId && u.active) : null;
-        if (found) { currentUser = found; enterApp(); }
-        else if (!db.settings.requireLogin && db.users.length) { currentUser = db.users.find(u => u.role==='ADMINISTRADOR'&&u.active) || db.users[0]; lsSet(SESSION_KEY, currentUser.id); enterApp(); }
-        else $('login-screen').style.display = 'flex';
+        const savedId = lsGet(SESSION_KEY);
+        const found = savedId ? db.members.find(m => m.id === savedId && m.status !== 'Banido' && m.status !== 'Expulso') : null;
+        if (found) { currentUser = found; await touchOnline(); await syncAll(); enterApp(); }
+        else { lsDel(SESSION_KEY); $('login-screen').style.display = 'flex'; }
       } catch (err) { showToast('Erro de conexão: ' + (err.message || err), 'error'); $('login-screen').style.display = 'flex'; }
       finally { setLoading(false); }
     }
@@ -359,12 +431,13 @@
       try {
         if (!sb && window.supabase) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         await withTimeout(syncAll(), 15000, 'Tempo esgotado.');
-        const u = db.users.find(x => x.username.toLowerCase() === userIn && x.password === passIn);
-        if (!u) return showToast('Usuário ou senha inválidos.', 'error');
-        if (!u.active) return showToast('Usuário desativado.', 'error');
-        currentUser = u; lsSet(SESSION_KEY, u.id);
-        await addLog('Acesso', `Login efetuado por ${u.name}.`); await syncAll();
-        enterApp(); showToast(`Bem-vindo(a), ${u.name}!`, 'success');
+        const m = db.members.find(x => x.username && x.username.toLowerCase() === userIn && x.password === passIn);
+        if (!m) return showToast('Usuário ou senha inválidos.', 'error');
+        if (m.status === 'Banido' || m.status === 'Expulso') return showToast(`Conta ${m.status.toLowerCase()}! ${m.banReason ? 'Motivo: '+m.banReason : ''}`, 'error');
+        if (m.status === 'Inativo') return showToast('Conta inativa. Contate um Administrador.', 'warning');
+        currentUser = m; lsSet(SESSION_KEY, m.id);
+        await touchOnline(); await addLog('Acesso', `Login online efetuado por ${m.name}.`); await syncAll();
+        enterApp(); showToast(`Bem-vindo(a), ${m.name}!`, 'success');
       } catch (err) { showToast('Erro ao entrar: ' + (err.message || err), 'error'); }
       finally { setLoading(false); }
     });
@@ -377,24 +450,28 @@
       if (/\s/.test(username)) return showToast('O usuário não pode ter espaços.', 'warning');
       if (password.length < 4) return showToast('A senha deve ter pelo menos 4 caracteres.', 'warning');
       if (password !== password2) return showToast('As senhas não coincidem.', 'error');
-      setLoading(true, 'Criando conta...');
+      setLoading(true, 'Criando conta na BAC...');
       try {
         if (!sb && window.supabase) sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
         await withTimeout(syncAll(), 15000, 'Tempo esgotado.');
-        if (db.users.some(x => x.username.toLowerCase() === username.toLowerCase())) return showToast('Este usuário já existe. Escolha outro.', 'error');
-        const { data, error } = await sb.from('bac_users').insert({ name, username, password, role:'VISUALIZADOR', active:true }).select().single();
+        if (db.members.some(x => x.username && x.username.toLowerCase() === username.toLowerCase())) return showToast('Este usuário já existe.', 'error');
+        let num = db.members.length + 1, code = `BAC-${String(num).padStart(3,'0')}`;
+        while (db.members.some(x => x.code.toLowerCase() === code.toLowerCase())) { num++; code = `BAC-${String(num).padStart(3,'0')}`; }
+        const { data, error } = await sb.from('bac_members').insert({
+          code, name, username, password, role:'MEMBRO', rank_id:1, joined_at:todayISO(), status:'Ativo', last_seen:new Date().toISOString()
+        }).select().single();
         if (error) throw error;
-        currentUser = { id:data.id, username:data.username, name:data.name, password:data.password, role:data.role, active:data.active };
+        currentUser = { id:data.id, code:data.code, name:data.name, username:data.username, password:data.password, role:data.role, rankId:data.rank_id, joinedAt:data.joined_at, status:data.status, banReason:'', notes:'', lastSeen:data.last_seen };
         lsSet(SESSION_KEY, currentUser.id);
-        await addLog('Cadastro de Usuário', `Conta criada pela tela inicial: ${username} (VISUALIZADOR).`);
+        await addLog('Cadastro de Membro', `Conta criada: ${name} (${code}) entrou na BAC.`);
         await syncAll(); enterApp(); showToast(`Conta criada! Bem-vindo(a), ${name}!`, 'success');
       } catch (err) { showToast('Erro ao criar conta: ' + (err.message || err), 'error'); }
       finally { setLoading(false); }
     });
 
-    function enterApp() { $('login-screen').style.display = 'none'; $('app-shell').classList.add('active'); updateUserChrome(); navigateTo('dashboard'); }
-    $('btn-logout').onclick = () => confirmAction({ title:'Encerrar Sessão', message:'Deseja sair do painel?', confirmLabel:'Sair', onConfirm:()=>{ lsDel(SESSION_KEY); currentUser=null; $('app-shell').classList.remove('active'); $('login-screen').style.display='flex'; $('login-password').value=''; } });
-    $('btn-sync').onclick = () => runDbTask('Sincronizando...', async () => showToast('Dados atualizados!', 'success'));
+    function enterApp() { $('login-screen').style.display = 'none'; $('app-shell').classList.add('active'); updateUserChrome(); startTimers(); navigateTo('dashboard'); }
+    $('btn-logout').onclick = () => confirmAction({ title:'Encerrar Sessão', message:'Deseja sair do painel?', confirmLabel:'Sair', onConfirm:async()=>{ try{ if(currentUser&&sb) await sb.from('bac_members').update({last_seen:null}).eq('id',currentUser.id); }catch(e){} lsDel(SESSION_KEY); currentUser=null; stopTimers(); $('app-shell').classList.remove('active'); $('login-screen').style.display='flex'; $('login-password').value=''; } });
+    $('btn-sync').onclick = () => runDbTask('Sincronizando...', async () => { await touchOnline(); showToast('Dados atualizados!', 'success'); });
     $('mobile-menu-btn').onclick = () => { $('sidebar').classList.add('open'); $('sidebar-overlay').classList.add('open'); };
     $('sidebar-overlay').onclick = () => { $('sidebar').classList.remove('open'); $('sidebar-overlay').classList.remove('open'); };
 
@@ -409,7 +486,9 @@
       $('sidebar-nav').querySelectorAll('.nav-item').forEach(b => b.onclick = () => { $('sidebar').classList.remove('open'); $('sidebar-overlay').classList.remove('open'); navigateTo(b.dataset.page); });
     }
     function navigateTo(page, memberId = null) {
-      currentPage = page; if (memberId) selectedMemberId = memberId; renderSidebar();
+      currentPage = page; if (memberId) selectedMemberId = memberId;
+      if (chatTimer) { clearInterval(chatTimer); chatTimer = null; }
+      renderSidebar();
       const mi = MENU_ITEMS.find(m => m.id === page);
       $('topbar-title').textContent = page === 'member-profile' ? 'Perfil do Membro' : (mi ? mi.label : 'Painel');
       renderCurrentPage();
@@ -418,35 +497,33 @@
 
     function renderCurrentPage() {
       const main = $('main-content'); main.innerHTML = ''; const w = document.createElement('div'); w.className = 'fade-in'; main.appendChild(w);
-      ({ dashboard:renderDashboard, members:renderMembers, 'member-profile':renderMemberProfile, hierarchy:renderHierarchy, attendance:renderAttendance, taf:renderTAF, promotions:renderPromotions, reports:renderReports, history:renderHistory, admin:renderAdmin, settings:renderSettings }[currentPage] || renderDashboard)(w);
+      ({ dashboard:renderDashboard, chat:renderChat, members:renderMembers, 'member-profile':renderMemberProfile, hierarchy:renderHierarchy, attendance:renderAttendance, taf:renderTAF, promotions:renderPromotions, reports:renderReports, history:renderHistory, admin:renderAdmin, settings:renderSettings }[currentPage] || renderDashboard)(w);
     }
 
     const rankOptions = (sel='') => OFFICIAL_RANKS.map(r => `<option value="${r.id}" ${Number(sel)===r.id?'selected':''}>${r.id}º — ${esc(r.name)}</option>`).join('');
-    const badgeStatus = s => ['Ativo','Presente','Aprovado','Promoção'].includes(s) ? `<span class="badge badge-success">${esc(s)}</span>` : ['Inativo','Ausente','Reprovado','Rebaixamento'].includes(s) ? `<span class="badge badge-danger">${esc(s)}</span>` : ['Ausência justificada','Pendente'].includes(s) ? `<span class="badge badge-warning">${esc(s)}</span>` : `<span class="badge badge-neutral">${esc(s)}</span>`;
+    const badgeStatus = s => ['Ativo','Presente','Aprovado','Promoção'].includes(s) ? `<span class="badge badge-success">${esc(s)}</span>` : ['Inativo','Ausente','Reprovado','Rebaixamento','Banido','Expulso'].includes(s) ? `<span class="badge badge-danger">${esc(s)}</span>` : ['Ausência justificada','Pendente'].includes(s) ? `<span class="badge badge-warning">${esc(s)}</span>` : `<span class="badge badge-neutral">${esc(s)}</span>`;
     const emptyHtml = (t, d, btn='', bid='') => `<div class="empty-state"><h3>${esc(t)}</h3><p>${esc(d)}</p>${btn?`<button type="button" class="btn btn-primary" id="${bid}">${esc(btn)}</button>`:''}</div>`;
-    const restrictedHtml = m => `<div class="empty-state"><h3>Acesso Restrito</h3><p>${esc(m)}</p><button type="button" class="btn btn-secondary" onclick="window.__bacNav('dashboard')">Voltar ao Início</button></div>`;
     const bindInp = (id, fn) => { const e=$(id); if(e) e.oninput=ev=>{ fn(ev.target.value); const n=$(id); if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length);} }; };
     const tbl = (hd, rows, min=580) => `<div class="table-wrap"><table style="min-width:${min}px;"><thead><tr>${hd.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
-    const profLink = (id, nm) => `<button type="button" class="link-btn" onclick="window.__bacNav('member-profile','${id}')">${esc(nm)}</button>`;
+    const profLink = m => `<button type="button" class="link-btn" onclick="window.__bacNav('member-profile','${m.id}')">${nameWithCrown(m)}</button>`;
 
     /* 1. INÍCIO */
     function renderDashboard(el) {
-      const tot=db.members.length, act=db.members.filter(m=>m.status==='Ativo').length, inact=tot-act;
+      const tot=db.members.length, act=db.members.filter(m=>m.status==='Ativo').length, inact=db.members.filter(m=>m.status!=='Ativo').length, onl=db.members.filter(isOnline).length;
       const pres=db.attendance.filter(a=>a.status==='Presente').length, abs=db.attendance.filter(a=>a.status==='Ausente').length, just=db.attendance.filter(a=>a.status==='Ausência justificada').length;
       const totAtt=pres+abs+just, r=44, c=2*Math.PI*r, pL=totAtt?pres/totAtt*c:0, aL=totAtt?abs/totAtt*c:0, jL=totAtt?just/totAtt*c:0;
       const rankCounts=OFFICIAL_RANKS.map(rk=>({...rk,count:db.members.filter(m=>Number(m.rankId)===rk.id).length})), maxC=Math.max(1,...rankCounts.map(x=>x.count));
 
       el.innerHTML = `
-        <div class="page-header"><div class="page-header-info"><h2>Painel Geral — ${esc(db.settings.unitShort)}</h2><p>Visão operacional online do ${esc(db.settings.unitFull)}.</p></div><div class="actions-row">${isAdmin()?`<button type="button" class="btn btn-primary" id="d-new-m">+ Novo Membro</button><button type="button" class="btn btn-secondary" id="d-new-a">Registrar Presença</button>`:''}</div></div>
+        <div class="page-header"><div class="page-header-info"><h2>Painel Geral — ${esc(db.settings.unitShort)}</h2><p>Visão operacional em tempo real do ${esc(db.settings.unitFull)}.</p></div><div class="actions-row"><button type="button" class="btn btn-secondary" onclick="window.__bacNav('chat')">💬 Abrir Chat BAC</button>${isAdmin()?`<button type="button" class="btn btn-primary" id="d-new-m">+ Registrar Membro</button>`:''}</div></div>
         <div class="grid-stats">
-          <div class="stat-card"><div class="stat-label">Total de Membros</div><div class="stat-value">${tot}</div><div class="stat-sub">Efetivo cadastrado</div></div>
-          <div class="stat-card success"><div class="stat-label">Membros Ativos</div><div class="stat-value">${act}</div><div class="stat-sub">${tot?Math.round(act/tot*100):0}% do efetivo</div></div>
-          <div class="stat-card warning"><div class="stat-label">Membros Inativos</div><div class="stat-value">${inact}</div><div class="stat-sub">Afastados / reserva</div></div>
+          <div class="stat-card success"><div class="stat-label">Online Agora</div><div class="stat-value">${onl}</div><div class="stat-sub"><span class="online-dot"></span>Conectados no painel</div></div>
+          <div class="stat-card"><div class="stat-label">Total de Membros</div><div class="stat-value">${tot}</div><div class="stat-sub">${act} ativos / ${inact} outros</div></div>
           <div class="stat-card success"><div class="stat-label">Presenças</div><div class="stat-value">${pres}</div><div class="stat-sub">${totAtt?Math.round(pres/totAtt*100):0}% comparecimento</div></div>
           <div class="stat-card"><div class="stat-label">Ausências</div><div class="stat-value">${abs}</div><div class="stat-sub">Não justificadas</div></div>
           <div class="stat-card info"><div class="stat-label">Justificadas</div><div class="stat-value">${just}</div><div class="stat-sub">Com justificativa</div></div>
+          <div class="stat-card warning"><div class="stat-label">ADMs Ativos</div><div class="stat-value">${db.members.filter(m=>m.role==='ADMINISTRADOR'&&m.status==='Ativo').length}/${MAX_ADMINS}</div><div class="stat-sub">Vagas de comando 👑</div></div>
         </div>
-        <div class="card" style="margin-bottom:16px;"><div class="card-header"><div class="card-title">Resumo Geral da ${esc(db.settings.unitShort)}</div><span class="badge badge-success">Online</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;"><div><div class="stat-label">Efetivo Ativo</div><strong>${tot?Math.round(act/tot*100):0}% (${act}/${tot})</strong></div><div><div class="stat-label">TAFs</div><strong>${db.tafs.length}</strong></div><div><div class="stat-label">Movimentações</div><strong>${db.movements.length}</strong></div><div><div class="stat-label">Logs</div><strong>${db.logs.length}</strong></div></div></div>
         <div class="grid-2">
           <div class="card"><div class="card-header"><div class="card-title">Membros por Cargo</div><button type="button" class="btn btn-secondary btn-sm" onclick="window.__bacNav('hierarchy')">Hierarquia</button></div><div class="bar-chart-list">${rankCounts.map(rk=>`<div class="bar-row"><div class="bar-label">${rk.id}º ${esc(rk.name)}</div><div class="bar-track"><div class="bar-fill" style="width:${rk.count/maxC*100}%"></div></div><div class="bar-val">${rk.count}</div></div>`).join('')}</div></div>
           <div class="card"><div class="card-header"><div class="card-title">Estatísticas de Presença</div><button type="button" class="btn btn-secondary btn-sm" onclick="window.__bacNav('attendance')">Presenças</button></div><div class="donut-wrap"><svg width="130" height="130" viewBox="0 0 110 110"><circle cx="55" cy="55" r="${r}" fill="none" stroke="var(--bg)" stroke-width="14"/>${totAtt?`<circle cx="55" cy="55" r="${r}" fill="none" stroke="var(--ok)" stroke-width="14" stroke-dasharray="${pL} ${c}" transform="rotate(-90 55 55)"/><circle cx="55" cy="55" r="${r}" fill="none" stroke="var(--er)" stroke-width="14" stroke-dasharray="${aL} ${c}" stroke-dashoffset="${-pL}" transform="rotate(-90 55 55)"/><circle cx="55" cy="55" r="${r}" fill="none" stroke="var(--wr)" stroke-width="14" stroke-dasharray="${jL} ${c}" stroke-dashoffset="${-(pL+aL)}" transform="rotate(-90 55 55)"/>`:''}<text x="55" y="59" text-anchor="middle" fill="#fff" font-size="16" font-weight="800">${totAtt}</text></svg><div class="donut-legend"><div class="legend-item"><span class="legend-dot" style="background:var(--ok)"></span>Presenças: <strong>${pres}</strong></div><div class="legend-item"><span class="legend-dot" style="background:var(--er)"></span>Ausências: <strong>${abs}</strong></div><div class="legend-item"><span class="legend-dot" style="background:var(--wr)"></span>Justificadas: <strong>${just}</strong></div></div></div></div>
@@ -456,413 +533,5 @@
           <div class="card"><div class="card-header"><div class="card-title">Rebaixamentos Recentes</div></div>${db.movements.filter(x=>x.type==='Rebaixamento').slice(0,5).map(x=>`<div style="padding:6px 0;border-bottom:1px solid var(--bd);font-size:12.5px;"><strong>${esc(x.memberName)}</strong><br/><span style="color:var(--tx2)">${esc(getRank(x.prevRankId).name)} → <span style="color:#f87171">${esc(getRank(x.newRankId).name)}</span></span> <small style="color:var(--tx3)">(${formatDateBR(x.date)})</small></div>`).join('')||'<p style="color:var(--tx3)">Sem rebaixamentos.</p>'}</div>
           <div class="card"><div class="card-header"><div class="card-title">Atividades Recentes</div></div>${db.logs.slice(0,5).map(l=>`<div style="padding:6px 0;border-bottom:1px solid var(--bd);font-size:12.5px;"><span class="badge badge-neutral">${esc(l.category)}</span><div>${esc(l.description)}</div><small style="color:var(--tx3)">${formatDateBR(l.date)} ${esc(l.time)}</small></div>`).join('')||'<p style="color:var(--tx3)">Sem atividades.</p>'}</div>
         </div>`;
-      if (isAdmin()) { $('d-new-m').onclick = () => openMemberModal(); $('d-new-a').onclick = () => openAttendanceModal(); }
-        }
-/* 2. MEMBROS */
-    function renderMembers(el) {
-      const f = filters.members, list = db.members.filter(m => (!f.search || m.name.toLowerCase().includes(f.search.toLowerCase()) || m.code.toLowerCase().includes(f.search.toLowerCase())) && (!f.rankId || Number(m.rankId)===Number(f.rankId)) && (!f.status || m.status===f.status));
-      el.innerHTML = `
-        <div class="page-header"><div class="page-header-info"><h2>Gerenciamento de Membros</h2><p>Cadastro, cargos, situação e perfil individual.</p></div>${isAdmin()?`<button type="button" class="btn btn-primary" id="m-add">+ Adicionar Membro</button>`:''}</div>
-        <div class="filter-bar">
-          <div class="form-group"><label class="form-label">Nome ou ID</label><input class="form-control" id="mf-s" value="${esc(f.search)}" placeholder="Buscar..."/></div>
-          <div class="form-group"><label class="form-label">Cargo</label><select class="form-control" id="mf-r"><option value="">Todos</option>${rankOptions(f.rankId)}</select></div>
-          <div class="form-group"><label class="form-label">Situação</label><select class="form-control" id="mf-st"><option value="">Todas</option><option value="Ativo" ${f.status==='Ativo'?'selected':''}>Ativo</option><option value="Inativo" ${f.status==='Inativo'?'selected':''}>Inativo</option></select></div>
-          <button type="button" class="btn btn-secondary" id="mf-clr">Limpar</button>
-        </div>
-        ${!list.length ? emptyHtml(db.members.length?'Nenhum membro encontrado':'Nenhum membro cadastrado', db.members.length?'Ajuste os filtros.':'Adicione o primeiro membro.', !db.members.length&&isAdmin()?'+ Adicionar Membro':'', 'm-empty-add') :
-          tbl(['ID','Nome','Cargo','Entrada','Situação','Ações'], list.map(m=>`<tr><td><code>${esc(m.code)}</code></td><td><strong>${esc(m.name)}</strong></td><td><span class="badge badge-red">${m.rankId}º ${esc(getRank(m.rankId).name)}</span></td><td>${formatDateBR(m.joinedAt)}</td><td>${badgeStatus(m.status)}</td><td><div class="actions-row"><button type="button" class="btn btn-secondary btn-sm" onclick="window.__bacNav('member-profile','${m.id}')">Perfil</button>${isAdmin()?`<button type="button" class="btn btn-secondary btn-sm" data-me="${m.id}">Editar</button><button type="button" class="btn btn-warning btn-sm" data-mr="${m.id}">Cargo</button><button type="button" class="btn ${m.status==='Ativo'?'btn-danger':'btn-success'} btn-sm" data-mt="${m.id}">${m.status==='Ativo'?'Desativar':'Ativar'}</button>`:''}</div></td></tr>`).join(''))}`;
-      bindInp('mf-s', v => { f.search=v; renderMembers(el); });
-      $('mf-r').onchange = e => { f.rankId=e.target.value; renderMembers(el); };
-      $('mf-st').onchange = e => { f.status=e.target.value; renderMembers(el); };
-      $('mf-clr').onclick = () => { filters.members={search:'',rankId:'',status:''}; renderMembers(el); };
-      if (isAdmin()) {
-        if ($('m-add')) $('m-add').onclick = () => openMemberModal();
-        if ($('m-empty-add')) $('m-empty-add').onclick = () => openMemberModal();
-        el.querySelectorAll('[data-me]').forEach(b => b.onclick = () => openMemberModal(b.dataset.me));
-        el.querySelectorAll('[data-mr]').forEach(b => b.onclick = () => openMovementModal(b.dataset.mr));
-        el.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => toggleMemberStatus(b.dataset.mt));
-      }
+      if (isAdmin()) $('d-new-m').onclick = () => openMemberModal();
     }
-
-    function openMemberModal(memberId = null) {
-      if (!isAdmin()) return;
-      const m = memberId ? getMember(memberId) : null, sug = m ? m.code : `BAC-${String(db.members.length+1).padStart(3,'0')}`;
-      openModal({
-        title: m ? `Editar — ${m.name}` : 'Adicionar Membro',
-        bodyHtml: `<div class="grid-2" style="margin:0"><div class="form-group"><label class="form-label">Nome *</label><input class="form-control" id="mm-n" value="${esc(m?m.name:'')}"/></div><div class="form-group"><label class="form-label">ID *</label><input class="form-control" id="mm-c" value="${esc(sug)}"/></div></div><div class="grid-2" style="margin:0"><div class="form-group"><label class="form-label">Cargo *</label><select class="form-control" id="mm-r" ${m?'disabled':''}>${rankOptions(m?m.rankId:1)}</select></div><div class="form-group"><label class="form-label">Entrada *</label><input type="date" class="form-control" id="mm-j" value="${esc(m?m.joinedAt:todayISO())}"/></div></div><div class="form-group"><label class="form-label">Situação</label><select class="form-control" id="mm-s"><option value="Ativo" ${!m||m.status==='Ativo'?'selected':''}>Ativo</option><option value="Inativo" ${m&&m.status==='Inativo'?'selected':''}>Inativo</option></select></div><div class="form-group" style="margin:0"><label class="form-label">Observações</label><textarea class="form-control" id="mm-o">${esc(m?m.notes:'')}</textarea></div>`,
-        footerHtml: `<button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-close').click()">Cancelar</button><button type="button" class="btn btn-primary" id="mm-sv">Salvar</button>`
-      });
-      $('mm-sv').onclick = () => {
-        const name=$('mm-n').value.trim(), code=$('mm-c').value.trim(), rank_id=Number($('mm-r').value), joined_at=$('mm-j').value, status=$('mm-s').value, notes=$('mm-o').value.trim();
-        if (!name || !code || !joined_at) return showToast('Preencha os campos obrigatórios.','error');
-        if (db.members.some(x => x.code.toLowerCase()===code.toLowerCase() && (!m || x.id!==m.id))) return showToast('ID já existente.','error');
-        closeModal();
-        runDbTask(m?'Atualizando...':'Cadastrando...', async () => {
-          const { error } = m ? await sb.from('bac_members').update({ name, code, joined_at, status, notes, updated_at:new Date().toISOString() }).eq('id', m.id) : await sb.from('bac_members').insert({ name, code, rank_id, joined_at, status, notes });
-          if (error) throw error;
-          await addLog(m?'Edição de Membro':'Cadastro de Membro', m?`Dados de ${name} (${code}) atualizados.`:`Novo membro: ${name} (${code}) — ${getRank(rank_id).name}.`);
-          showToast(m?'Membro atualizado!':'Membro cadastrado!','success');
-        });
-      };
-    }
-
-    function toggleMemberStatus(id) {
-      const m = getMember(id); if (!m) return;
-      const next = m.status === 'Ativo' ? 'Inativo' : 'Ativo';
-      confirmAction({ title:`${next==='Ativo'?'Ativar':'Desativar'} Membro`, message:`Alterar ${m.name} (${m.code}) para ${next}?`, confirmLabel:next==='Ativo'?'Ativar':'Desativar', danger:next==='Inativo',
-        onConfirm: () => runDbTask('Atualizando...', async () => {
-          const { error } = await sb.from('bac_members').update({ status:next, updated_at:new Date().toISOString() }).eq('id', m.id);
-          if (error) throw error;
-          await addLog(next==='Ativo'?'Ativação':'Desativação', `${m.name} (${m.code}) marcado como ${next}.`);
-          showToast(`Membro ${next.toLowerCase()}.`,'success');
-        })
-      });
-    }
-
-    /* PERFIL */
-    function renderMemberProfile(el) {
-      const m = getMember(selectedMemberId);
-      if (!m) { el.innerHTML = emptyHtml('Membro não encontrado','Selecione um membro na lista.','Voltar','p-bk'); $('p-bk').onclick=()=>navigateTo('members'); return; }
-      const movs = db.movements.filter(x=>x.memberId===m.id), atts = db.attendance.filter(x=>x.memberId===m.id), tafs = [];
-      db.tafs.forEach(t => { const p = t.participants.find(x=>x.memberId===m.id); if (p) tafs.push({t,p}); });
-      const ini = m.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
-
-      el.innerHTML = `
-        <div class="page-header"><button type="button" class="btn btn-secondary" onclick="window.__bacNav('members')">← Voltar</button><div class="actions-row">${isAdmin()?`<button type="button" class="btn btn-secondary" id="p-ed">Editar</button><button type="button" class="btn btn-warning" id="p-mv">Promover / Rebaixar</button><button type="button" class="btn ${m.status==='Ativo'?'btn-danger':'btn-success'}" id="p-tg">${m.status==='Ativo'?'Desativar':'Ativar'}</button>`:''}</div></div>
-        <div class="profile-banner"><div class="profile-identity"><div class="profile-avatar">${esc(ini)}</div><div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><h2 style="font-size:20px;">${esc(m.name)}</h2>${badgeStatus(m.status)}</div><div style="color:var(--tx2);font-size:13px;margin-top:3px;">ID: <code>${esc(m.code)}</code> • Cargo: <strong style="color:#fca5a5">${m.rankId}º ${esc(getRank(m.rankId).name)}</strong> • Entrada: ${formatDateBR(m.joinedAt)}</div></div></div><div style="display:flex;gap:14px;"><div><div class="stat-label">Presenças</div><strong>${atts.filter(a=>a.status==='Presente').length}</strong></div><div><div class="stat-label">TAFs</div><strong>${tafs.length}</strong></div><div><div class="stat-label">Mov.</div><strong>${movs.length}</strong></div></div></div>
-        <div class="card" style="margin-bottom:14px;"><div class="card-header"><div class="card-title">Observações Administrativas</div></div>${isAdmin()?`<textarea class="form-control" id="p-obs" style="margin-bottom:8px;">${esc(m.notes)}</textarea><button type="button" class="btn btn-primary btn-sm" id="p-obs-sv">Salvar Observação</button>`:`<p style="color:var(--tx2)">${esc(m.notes||'Sem observações.')}</p>`}</div>
-        <div class="grid-2">
-          <div class="card"><div class="card-header"><div class="card-title">Promoções e Rebaixamentos</div></div>${!movs.length?'<p style="color:var(--tx3)">Nenhuma movimentação.</p>':tbl(['Data','Tipo','De → Para','Motivo'],movs.map(x=>`<tr><td>${formatDateBR(x.date)}</td><td>${badgeStatus(x.type)}</td><td>${esc(getRank(x.prevRankId).name)} → <strong>${esc(getRank(x.newRankId).name)}</strong></td><td>${esc(x.reason)}</td></tr>`).join(''),360)}</div>
-          <div class="card"><div class="card-header"><div class="card-title">Participações em TAF</div></div>${!tafs.length?'<p style="color:var(--tx3)">Nenhum TAF.</p>':tbl(['Data','TAF','Presença','Resultado'],tafs.map(x=>`<tr><td>${formatDateBR(x.t.date)}</td><td><strong>${esc(x.t.title)}</strong></td><td>${badgeStatus(x.p.status)}</td><td>${badgeStatus(x.p.result)} ${x.p.score?`(${esc(x.p.score)})`:''}</td></tr>`).join(''),360)}</div>
-        </div>
-        <div class="card"><div class="card-header"><div class="card-title">Histórico de Presenças</div></div>${!atts.length?'<p style="color:var(--tx3)">Nenhum registro.</p>':tbl(['Data','Atividade','Situação','Obs','Responsável'],atts.map(a=>`<tr><td>${formatDateBR(a.date)}</td><td>${esc(a.activity)}</td><td>${badgeStatus(a.status)}</td><td>${esc(a.note||'-')}</td><td>${esc(a.responsible)}</td></tr>`).join(''))}</div>`;
-      if (isAdmin()) {
-        $('p-ed').onclick = () => openMemberModal(m.id); $('p-mv').onclick = () => openMovementModal(m.id); $('p-tg').onclick = () => toggleMemberStatus(m.id);
-        $('p-obs-sv').onclick = () => runDbTask('Salvando...', async () => {
-          const { error } = await sb.from('bac_members').update({ notes:$('p-obs').value.trim(), updated_at:new Date().toISOString() }).eq('id', m.id);
-          if (error) throw error; await addLog('Observação', `Observação de ${m.name} atualizada.`); showToast('Observação salva!','success');
-        });
-      }
-    }
-
-    /* 3. HIERARQUIA */
-    function renderHierarchy(el) {
-      el.innerHTML = `
-        <div class="page-header"><div class="page-header-info"><h2>Hierarquia Oficial da ${esc(db.settings.unitShort)}</h2><p>14 cargos oficiais fixos. Permissões separadas da hierarquia.</p></div><span class="badge badge-red">14 Cargos</span></div>
-        <div class="rank-accordion">${OFFICIAL_RANKS.map(r => {
-          const ms=db.members.filter(m=>Number(m.rankId)===r.id), act=ms.filter(m=>m.status==='Ativo').length;
-          return `<div class="rank-card"><button type="button" class="rank-header" data-rt="${r.id}"><div class="rank-left"><div class="rank-num">${r.id}º</div><div><strong>${esc(r.name)}</strong><div style="font-size:12px;color:var(--tx2);">Nível ${r.id} de 14</div></div></div><div class="actions-row"><span class="badge badge-neutral">${ms.length} membro(s)</span><span class="badge badge-success">${act} ativo(s)</span></div></button><div class="rank-body" id="rb-${r.id}">${!ms.length?`<p style="color:var(--tx3)">Nenhum membro neste cargo.</p>`:tbl(['ID','Nome','Entrada','Situação','Ação'],ms.map(m=>`<tr><td><code>${esc(m.code)}</code></td><td><strong>${esc(m.name)}</strong></td><td>${formatDateBR(m.joinedAt)}</td><td>${badgeStatus(m.status)}</td><td><button type="button" class="btn btn-secondary btn-sm" onclick="window.__bacNav('member-profile','${m.id}')">Perfil</button></td></tr>`).join(''),420)}</div></div>`;
-        }).join('')}</div>`;
-      el.querySelectorAll('[data-rt]').forEach(b => b.onclick = () => $('rb-'+b.dataset.rt).classList.toggle('open'));
-        }
-/* 4. PRESENÇAS */
-    function renderAttendance(el) {
-      const f = filters.attendance, list = db.attendance.filter(a => (!f.search || a.memberName.toLowerCase().includes(f.search.toLowerCase()) || a.activity.toLowerCase().includes(f.search.toLowerCase())) && (!f.rankId || Number(a.rankId)===Number(f.rankId)) && (!f.status || a.status===f.status) && (!f.startDate || a.date>=f.startDate) && (!f.endDate || a.date<=f.endDate));
-      el.innerHTML = `
-        <div class="page-header"><div class="page-header-info"><h2>Controle de Presença</h2><p>Presenças, ausências e justificativas.</p></div>${isAdmin()?`<div class="actions-row"><button type="button" class="btn btn-primary" id="a-add">+ Registrar Presença</button><button type="button" class="btn btn-secondary" id="a-batch">Chamada em Lote</button></div>`:''}</div>
-        <div class="filter-bar">
-          <div class="form-group"><label class="form-label">Pesquisar</label><input class="form-control" id="af-s" value="${esc(f.search)}" placeholder="Membro ou atividade"/></div>
-          <div class="form-group"><label class="form-label">Cargo</label><select class="form-control" id="af-r"><option value="">Todos</option>${rankOptions(f.rankId)}</select></div>
-          <div class="form-group"><label class="form-label">Situação</label><select class="form-control" id="af-st"><option value="">Todas</option><option value="Presente" ${f.status==='Presente'?'selected':''}>Presente</option><option value="Ausente" ${f.status==='Ausente'?'selected':''}>Ausente</option><option value="Ausência justificada" ${f.status==='Ausência justificada'?'selected':''}>Ausência justificada</option></select></div>
-          <div class="form-group"><label class="form-label">Início</label><input type="date" class="form-control" id="af-d1" value="${esc(f.startDate)}"/></div>
-          <div class="form-group"><label class="form-label">Fim</label><input type="date" class="form-control" id="af-d2" value="${esc(f.endDate)}"/></div>
-          <button type="button" class="btn btn-secondary" id="af-clr">Limpar</button>
-        </div>
-        ${!list.length ? emptyHtml('Nenhum registro','Registre presenças individuais ou em lote.', !db.attendance.length&&isAdmin()?'+ Registrar Presença':'', 'a-empty-add') :
-          tbl(['Data','Membro','Cargo','Atividade','Situação','Obs','Resp.','Ações'], list.map(a=>`<tr><td>${formatDateBR(a.date)}</td><td>${profLink(a.memberId,a.memberName)}</td><td><span class="badge badge-neutral">${esc(getRank(a.rankId).name)}</span></td><td>${esc(a.activity)} ${a.tafId?'<span class="badge badge-info">TAF</span>':''}</td><td>${badgeStatus(a.status)}</td><td>${esc(a.note||'-')}</td><td style="font-size:12px;color:var(--tx2)">${esc(a.responsible)}</td><td><div class="actions-row"><button type="button" class="btn btn-secondary btn-sm" onclick="window.__bacNav('member-profile','${a.memberId}')">Hist.</button>${isAdmin()?`<button type="button" class="btn btn-secondary btn-sm" data-ae="${a.id}">Editar</button>`:''}</div></td></tr>`).join(''))}`;
-      bindInp('af-s', v => { f.search=v; renderAttendance(el); });
-      $('af-r').onchange = e => { f.rankId=e.target.value; renderAttendance(el); }; $('af-st').onchange = e => { f.status=e.target.value; renderAttendance(el); };
-      $('af-d1').onchange = e => { f.startDate=e.target.value; renderAttendance(el); }; $('af-d2').onchange = e => { f.endDate=e.target.value; renderAttendance(el); };
-      $('af-clr').onclick = () => { filters.attendance={search:'',rankId:'',status:'',startDate:'',endDate:''}; renderAttendance(el); };
-      if (isAdmin()) {
-        if ($('a-add')) $('a-add').onclick = () => openAttendanceModal(); if ($('a-batch')) $('a-batch').onclick = () => openBatchAttendanceModal();
-        if ($('a-empty-add')) $('a-empty-add').onclick = () => openAttendanceModal();
-        el.querySelectorAll('[data-ae]').forEach(b => b.onclick = () => openAttendanceModal(b.dataset.ae));
-      }
-    }
-
-    function openAttendanceModal(attId = null) {
-      if (!isAdmin()) return; if (!db.members.length) return showToast('Cadastre membros primeiro.','warning');
-      const a = attId ? db.attendance.find(x=>x.id===attId) : null;
-      openModal({
-        title: a ? 'Editar Presença' : 'Registrar Presença',
-        bodyHtml: `<div class="form-group"><label class="form-label">Membro *</label><select class="form-control" id="am-m" ${a?'disabled':''}>${db.members.map(m=>`<option value="${m.id}" ${a&&a.memberId===m.id?'selected':''}>${esc(m.name)} (${esc(getRank(m.rankId).name)})</option>`).join('')}</select></div><div class="grid-2" style="margin:0"><div class="form-group"><label class="form-label">Data *</label><input type="date" class="form-control" id="am-d" value="${esc(a?a.date:todayISO())}"/></div><div class="form-group"><label class="form-label">Situação *</label><select class="form-control" id="am-s"><option value="Presente" ${!a||a.status==='Presente'?'selected':''}>Presente</option><option value="Ausente" ${a&&a.status==='Ausente'?'selected':''}>Ausente</option><option value="Ausência justificada" ${a&&a.status==='Ausência justificada'?'selected':''}>Ausência justificada</option></select></div></div><div class="form-group"><label class="form-label">Atividade *</label><input class="form-control" id="am-a" value="${esc(a?a.activity:'')}" placeholder="Ex: Instrução, Operação"/></div><div class="form-group" style="margin:0"><label class="form-label">Justificativa / Obs</label><textarea class="form-control" id="am-n">${esc(a?a.note:'')}</textarea></div>`,
-        footerHtml: `<button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-close').click()">Cancelar</button><button type="button" class="btn btn-primary" id="am-sv">Salvar</button>`
-      });
-      $('am-sv').onclick = () => {
-        const memberId=$('am-m').value, date=$('am-d').value, status=$('am-s').value, activity=$('am-a').value.trim(), note=$('am-n').value.trim();
-        if (!memberId||!date||!activity) return showToast('Preencha membro, data e atividade.','error');
-        if (status==='Ausência justificada'&&!note) return showToast('Informe a justificativa.','warning');
-        closeModal();
-        runDbTask('Salvando...', async () => {
-          const m = getMember(memberId);
-          const { error } = a ? await sb.from('bac_attendance').update({ date, status, activity, note, responsible:currentUser.name }).eq('id', a.id) : await sb.from('bac_attendance').insert({ member_id:m.id, member_name:m.name, rank_id:m.rankId, date, activity, status, note, responsible:currentUser.name });
-          if (error) throw error;
-          await addLog(a?'Edição de Presença':'Presença', `${a?a.memberName:m.name}: ${status} em "${activity}".`);
-          showToast('Presença salva!','success');
-        });
-      };
-    }
-
-    function openBatchAttendanceModal() {
-      const act = db.members.filter(m=>m.status==='Ativo'); if (!act.length) return showToast('Sem membros ativos.','warning');
-      openModal({
-        title:'Chamada em Lote', large:true,
-        bodyHtml:`<div class="grid-2" style="margin-bottom:10px;"><div class="form-group" style="margin:0"><label class="form-label">Data *</label><input type="date" class="form-control" id="ba-d" value="${todayISO()}"/></div><div class="form-group" style="margin:0"><label class="form-label">Atividade *</label><input class="form-control" id="ba-a" placeholder="Ex: Formatura"/></div></div>`+tbl(['Membro','Cargo','Situação','Obs'],act.map(m=>`<tr data-ba="${m.id}"><td><strong>${esc(m.name)}</strong></td><td>${esc(getRank(m.rankId).name)}</td><td><select class="form-control ba-st" style="padding:5px;"><option>Presente</option><option>Ausente</option><option>Ausência justificada</option></select></td><td><input class="form-control ba-nt" style="padding:5px;"/></td></tr>`).join(''),460),
-        footerHtml:`<button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-close').click()">Cancelar</button><button type="button" class="btn btn-primary" id="ba-sv">Salvar</button>`
-      });
-      $('ba-sv').onclick = () => {
-        const date=$('ba-d').value, activity=$('ba-a').value.trim(); if (!date||!activity) return showToast('Informe data e atividade.','error');
-        const rows = [...document.querySelectorAll('[data-ba]')].map(tr => { const m=getMember(tr.dataset.ba); return { member_id:m.id, member_name:m.name, rank_id:m.rankId, date, activity, status:tr.querySelector('.ba-st').value, note:tr.querySelector('.ba-nt').value.trim(), responsible:currentUser.name }; });
-        closeModal();
-        runDbTask('Salvando chamada...', async () => { const {error}=await sb.from('bac_attendance').insert(rows); if(error)throw error; await addLog('Chamada em Lote',`${rows.length} registros em "${activity}".`); showToast('Chamada salva!','success'); });
-      };
-    }
-
-    /* 6. PROMOÇÕES */
-    function renderPromotions(el) {
-      const f = filters.promotions, list = db.movements.filter(mv => (!f.search || mv.memberName.toLowerCase().includes(f.search.toLowerCase()) || mv.reason.toLowerCase().includes(f.search.toLowerCase())) && (!f.type || mv.type===f.type));
-      el.innerHTML = `
-        <div class="page-header"><div class="page-header-info"><h2>Promoções e Rebaixamentos</h2><p>Movimentações hierárquicas oficiais.</p></div>${isAdmin()?`<div class="actions-row"><button type="button" class="btn btn-success" id="pr-up">↑ Promover</button><button type="button" class="btn btn-danger" id="pr-dn">↓ Rebaixar</button></div>`:''}</div>
-        <div class="filter-bar"><div class="form-group"><label class="form-label">Pesquisar</label><input class="form-control" id="pf-s" value="${esc(f.search)}" placeholder="Membro ou motivo..."/></div><div class="form-group"><label class="form-label">Tipo</label><select class="form-control" id="pf-t"><option value="">Todos</option><option value="Promoção" ${f.type==='Promoção'?'selected':''}>Promoção</option><option value="Rebaixamento" ${f.type==='Rebaixamento'?'selected':''}>Rebaixamento</option></select></div><button type="button" class="btn btn-secondary" id="pf-clr">Limpar</button></div>
-        ${!list.length ? emptyHtml('Nenhuma movimentação','Movimentações aparecerão aqui.', !db.movements.length&&isAdmin()?'Registrar':'', 'pr-empty') : tbl(['Data','Membro','Tipo','Anterior','Novo','Motivo','Resp.'],list.map(x=>`<tr><td>${formatDateBR(x.date)}</td><td>${profLink(x.memberId,x.memberName)}</td><td>${badgeStatus(x.type)}</td><td>${x.prevRankId}º ${esc(getRank(x.prevRankId).name)}</td><td><strong>${x.newRankId}º ${esc(getRank(x.newRankId).name)}</strong></td><td>${esc(x.reason)}</td><td style="font-size:12px;color:var(--tx2)">${esc(x.responsible)}</td></tr>`).join(''))}`;
-      bindInp('pf-s', v => { f.search=v; renderPromotions(el); });
-      $('pf-t').onchange = e => { f.type=e.target.value; renderPromotions(el); };
-      $('pf-clr').onclick = () => { filters.promotions={search:'',type:''}; renderPromotions(el); };
-      if (isAdmin()) { if($('pr-up'))$('pr-up').onclick=()=>openMovementModal(null,'Promoção'); if($('pr-dn'))$('pr-dn').onclick=()=>openMovementModal(null,'Rebaixamento'); if($('pr-empty'))$('pr-empty').onclick=()=>openMovementModal(null,'Promoção'); }
-    }
-
-    function openMovementModal(memberId = null, forcedMode = null) {
-      if (!db.members.length) return showToast('Cadastre membros primeiro.','warning');
-      const initM = memberId ? getMember(memberId) : db.members[0];
-      openModal({
-        title: forcedMode ? `${forcedMode} de Membro` : 'Alteração de Cargo',
-        bodyHtml:`<div class="form-group"><label class="form-label">Membro *</label><select class="form-control" id="mv-m" ${memberId?'disabled':''}>${db.members.map(m=>`<option value="${m.id}" ${m.id===initM.id?'selected':''}>${esc(m.name)} (${esc(m.code)})</option>`).join('')}</select></div><div class="grid-2" style="margin:0"><div class="form-group"><label class="form-label">Atual</label><input class="form-control" id="mv-cur" readonly/></div><div class="form-group"><label class="form-label">Novo Cargo *</label><select class="form-control" id="mv-new">${rankOptions()}</select></div></div><div class="grid-2" style="margin:0"><div class="form-group"><label class="form-label">Tipo</label><input class="form-control" id="mv-tp" readonly/></div><div class="form-group"><label class="form-label">Data *</label><input type="date" class="form-control" id="mv-dt" value="${todayISO()}"/></div></div><div class="form-group" style="margin:0"><label class="form-label">Motivo *</label><textarea class="form-control" id="mv-rs"></textarea></div>`,
-        footerHtml:`<button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-close').click()">Cancelar</button><button type="button" class="btn btn-primary" id="mv-sv">Confirmar</button>`
-      });
-      function sync(sug) { const m=getMember($('mv-m').value); if(!m)return; $('mv-cur').value=`${m.rankId}º — ${getRank(m.rankId).name}`; if(sug)$('mv-new').value=String(forcedMode==='Promoção'&&m.rankId<14?m.rankId+1:(forcedMode==='Rebaixamento'&&m.rankId>1?m.rankId-1:m.rankId)); const n=Number($('mv-new').value); $('mv-tp').value=n>m.rankId?'Promoção':(n<m.rankId?'Rebaixamento':'Sem alteração'); }
-      sync(true); $('mv-m').onchange=()=>sync(true); $('mv-new').onchange=()=>sync(false);
-      $('mv-sv').onclick = () => {
-        const m=getMember($('mv-m').value), newRank=Number($('mv-new').value), date=$('mv-dt').value, reason=$('mv-rs').value.trim();
-        if (!m||!date||!reason) return showToast('Preencha todos os campos.','error');
-        if (newRank===m.rankId) return showToast('Selecione um cargo diferente.','warning');
-        const type = newRank>m.rankId?'Promoção':'Rebaixamento';
-        if (forcedMode&&type!==forcedMode) return showToast(`Cargo inválido para ${forcedMode}.`,'error');
-        confirmAction({ title:`Confirmar ${type}`, message:`${m.name}: ${getRank(m.rankId).name} → ${getRank(newRank).name}?`, confirmLabel:type, danger:type==='Rebaixamento',
-          onConfirm: () => runDbTask('Registrando...', async () => {
-            const { error: e1 } = await sb.from('bac_members').update({ rank_id:newRank, updated_at:new Date().toISOString() }).eq('id', m.id); if (e1) throw e1;
-            const { error: e2 } = await sb.from('bac_movements').insert({ member_id:m.id, member_name:m.name, type, prev_rank_id:m.rankId, new_rank_id:newRank, reason, date, responsible:currentUser.name }); if (e2) throw e2;
-            await addLog(type, `${m.name}: ${getRank(m.rankId).name} → ${getRank(newRank).name}. Motivo: ${reason}`); showToast(`${type} registrada!`,'success');
-          })
-        });
-      };
-    }
-/* 5. TAF */
-    function renderTAF(el) {
-      const f = filters.taf; let totP=0, presP=0, appP=0;
-      db.tafs.forEach(t => t.participants.forEach(p => { totP++; if(p.status==='Presente')presP++; if(p.result==='Aprovado')appP++; }));
-      const list = db.tafs.filter(t => (!f.date || t.date===f.date) && (!f.search || t.title.toLowerCase().includes(f.search.toLowerCase()) || t.participants.some(p=>p.memberName.toLowerCase().includes(f.search.toLowerCase()))) && (!f.rankId || t.participants.some(p=>Number(p.rankId)===Number(f.rankId))));
-      el.innerHTML = `
-        <div class="page-header"><div class="page-header-info"><h2>Sistema de TAF</h2><p>Integrado ao controle de presença.</p></div>${isAdmin()?`<button type="button" class="btn btn-primary" id="t-add">+ Criar TAF</button>`:''}</div>
-        <div class="grid-stats">
-          <div class="stat-card"><div class="stat-label">TAFs</div><div class="stat-value">${db.tafs.length}</div></div>
-          <div class="stat-card info"><div class="stat-label">Participações</div><div class="stat-value">${totP}</div></div>
-          <div class="stat-card success"><div class="stat-label">Presença</div><div class="stat-value">${totP?Math.round(presP/totP*100):0}%</div></div>
-          <div class="stat-card success"><div class="stat-label">Aprovados</div><div class="stat-value">${appP}</div></div>
-        </div>
-        <div class="filter-bar">
-          <div class="form-group"><label class="form-label">TAF ou Membro</label><input class="form-control" id="tf-s" value="${esc(f.search)}" placeholder="Buscar..."/></div>
-          <div class="form-group"><label class="form-label">Cargo</label><select class="form-control" id="tf-r"><option value="">Todos</option>${rankOptions(f.rankId)}</select></div>
-          <div class="form-group"><label class="form-label">Data</label><input type="date" class="form-control" id="tf-d" value="${esc(f.date)}"/></div>
-          <button type="button" class="btn btn-secondary" id="tf-clr">Limpar</button>
-        </div>
-        ${!list.length ? emptyHtml('Nenhum TAF registrado','Crie um TAF para lançar participantes e resultados.', !db.tafs.length&&isAdmin()?'+ Criar TAF':'', 't-empty-add') : list.map(t => {
-          const ps = t.participants.filter(p => !f.rankId || Number(p.rankId)===Number(f.rankId));
-          return `<div class="card" style="margin-bottom:14px;"><div class="card-header"><div><div class="card-title">${esc(t.title)} <span class="badge badge-neutral">${formatDateBR(t.date)}</span></div><small style="color:var(--tx2)">Local: ${esc(t.location||'-')} • Resp: ${esc(t.responsible)}</small></div><div class="actions-row">${isAdmin()?`<button type="button" class="btn btn-primary btn-sm" data-tm="${t.id}">Participantes</button><button type="button" class="btn btn-danger btn-sm" data-td="${t.id}">Excluir</button>`:''}</div></div>${t.description?`<p style="color:var(--tx2);font-size:13px;margin-bottom:8px;">${esc(t.description)}</p>`:''}${!ps.length?'<p style="color:var(--tx3)">Sem participantes.</p>':tbl(['Membro','Cargo','Presença','Resultado','Nota / Obs'],ps.map(p=>`<tr><td>${profLink(p.memberId,p.memberName)}</td><td>${esc(getRank(p.rankId).name)}</td><td>${badgeStatus(p.status)}</td><td>${badgeStatus(p.result)}</td><td>${esc(p.score?(p.score+(p.note?' — '+p.note:'')):(p.note||'-'))}</td></tr>`).join(''),480)}</div>`;
-        }).join('')}`;
-      bindInp('tf-s', v => { f.search=v; renderTAF(el); });
-      $('tf-r').onchange = e => { f.rankId=e.target.value; renderTAF(el); }; $('tf-d').onchange = e => { f.date=e.target.value; renderTAF(el); };
-      $('tf-clr').onclick = () => { filters.taf={search:'',rankId:'',date:''}; renderTAF(el); };
-      if (isAdmin()) {
-        if ($('t-add')) $('t-add').onclick = () => openTafCreateModal(); if ($('t-empty-add')) $('t-empty-add').onclick = () => openTafCreateModal();
-        el.querySelectorAll('[data-tm]').forEach(b => b.onclick = () => openTafPartModal(b.dataset.tm));
-        el.querySelectorAll('[data-td]').forEach(b => b.onclick = () => { const taf=db.tafs.find(x=>x.id===b.dataset.td); confirmAction({title:'Excluir TAF',message:`Excluir "${taf.title}"?`,confirmLabel:'Excluir',danger:true,onConfirm:()=>runDbTask('Excluindo...',async()=>{const{error}=await sb.from('bac_tafs').delete().eq('id',taf.id);if(error)throw error;await addLog('Exclusão de TAF',`TAF "${taf.title}" excluído.`);showToast('TAF excluído.','success');})}); });
-      }
-    }
-
-    function openTafCreateModal() {
-      openModal({
-        title:'Criar TAF',
-        bodyHtml:`<div class="form-group"><label class="form-label">Título *</label><input class="form-control" id="tc-t" placeholder="Ex: TAF 01/2026"/></div><div class="grid-2" style="margin:0"><div class="form-group"><label class="form-label">Data *</label><input type="date" class="form-control" id="tc-d" value="${todayISO()}"/></div><div class="form-group"><label class="form-label">Local</label><input class="form-control" id="tc-l"/></div></div><div class="form-group" style="margin:0"><label class="form-label">Descrição</label><textarea class="form-control" id="tc-ds"></textarea></div>`,
-        footerHtml:`<button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-close').click()">Cancelar</button><button type="button" class="btn btn-primary" id="tc-sv">Criar</button>`
-      });
-      $('tc-sv').onclick = () => {
-        const title=$('tc-t').value.trim(), date=$('tc-d').value, location=$('tc-l').value.trim(), description=$('tc-ds').value.trim();
-        if (!title||!date) return showToast('Informe título e data.','error');
-        closeModal();
-        runDbTask('Criando TAF...', async () => {
-          const { data, error } = await sb.from('bac_tafs').insert({ title, date, location, description, responsible:currentUser.name }).select().single();
-          if (error) throw error; await addLog('TAF', `TAF "${title}" criado (${formatDateBR(date)}).`); showToast('TAF criado!','success');
-          setTimeout(() => openTafPartModal(data.id), 100);
-        });
-      };
-    }
-
-    function openTafPartModal(tafId) {
-      const taf = db.tafs.find(x=>x.id===tafId); if (!taf) return;
-      if (!db.members.length) return showToast('Cadastre membros primeiro.','warning');
-      const tmp = JSON.parse(JSON.stringify(taf.participants || []));
-      const syncTmp = () => document.querySelectorAll('[data-tp]').forEach(tr => { const p=tmp[Number(tr.dataset.tp)]; if(p){ p.status=tr.querySelector('.tp-st').value; p.result=tr.querySelector('.tp-rs').value; p.score=tr.querySelector('.tp-sc').value.trim(); p.note=tr.querySelector('.tp-nt').value.trim(); } });
-      function mount() {
-        const used = new Set(tmp.map(p=>p.memberId)), avail = db.members.filter(m=>!used.has(m.id));
-        openModal({
-          title:`Participantes — ${taf.title}`, large:true,
-          bodyHtml:`<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:flex-end;"><div class="form-group" style="flex:1 1 190px;margin:0"><label class="form-label">Membro</label><select class="form-control" id="tp-sel">${avail.length?avail.map(m=>`<option value="${m.id}">${esc(m.name)} (${esc(getRank(m.rankId).name)})</option>`).join(''):'<option value="">Todos adicionados</option>'}</select></div><button type="button" class="btn btn-secondary" id="tp-one" ${avail.length?'':'disabled'}>+ Adicionar</button><button type="button" class="btn btn-secondary" id="tp-all" ${avail.length?'':'disabled'}>+ Todos Ativos</button></div>${!tmp.length?'<p style="color:var(--tx3)">Sem participantes.</p>':tbl(['Membro','Presença','Resultado','Nota','Obs',''],tmp.map((p,i)=>`<tr data-tp="${i}"><td><strong>${esc(p.memberName)}</strong></td><td><select class="form-control tp-st" style="padding:5px;"><option ${p.status==='Presente'?'selected':''}>Presente</option><option ${p.status==='Ausente'?'selected':''}>Ausente</option><option ${p.status==='Ausência justificada'?'selected':''}>Ausência justificada</option></select></td><td><select class="form-control tp-rs" style="padding:5px;"><option ${p.result==='Pendente'?'selected':''}>Pendente</option><option ${p.result==='Aprovado'?'selected':''}>Aprovado</option><option ${p.result==='Reprovado'?'selected':''}>Reprovado</option></select></td><td><input class="form-control tp-sc" style="padding:5px;" value="${esc(p.score)}"/></td><td><input class="form-control tp-nt" style="padding:5px;" value="${esc(p.note)}"/></td><td><button type="button" class="btn btn-danger btn-sm tp-rm" data-ri="${i}">&times;</button></td></tr>`).join(''),580)}`,
-          footerHtml:`<button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-close').click()">Cancelar</button><button type="button" class="btn btn-primary" id="tp-sv">Salvar e Integrar</button>`
-        });
-        if ($('tp-one')) $('tp-one').onclick = () => { syncTmp(); const m=getMember($('tp-sel').value); if(m){tmp.push({memberId:m.id,memberName:m.name,rankId:m.rankId,status:'Presente',result:'Pendente',score:'',note:''}); mount();} };
-        if ($('tp-all')) $('tp-all').onclick = () => { syncTmp(); const u=new Set(tmp.map(x=>x.memberId)); db.members.filter(m=>m.status==='Ativo'&&!u.has(m.id)).forEach(m=>tmp.push({memberId:m.id,memberName:m.name,rankId:m.rankId,status:'Presente',result:'Pendente',score:'',note:''})); mount(); };
-        document.querySelectorAll('.tp-rm').forEach(b => b.onclick = () => { syncTmp(); tmp.splice(Number(b.dataset.ri),1); mount(); });
-        $('tp-sv').onclick = () => {
-          syncTmp(); closeModal();
-          runDbTask('Salvando TAF...', async () => {
-            await sb.from('bac_taf_participants').delete().eq('taf_id', taf.id);
-            await sb.from('bac_attendance').delete().eq('taf_id', taf.id);
-            if (tmp.length) {
-              const { error: e1 } = await sb.from('bac_taf_participants').insert(tmp.map(p=>({taf_id:taf.id,member_id:p.memberId,member_name:p.memberName,rank_id:p.rankId,status:p.status,result:p.result,score:p.score,note:p.note}))); if (e1) throw e1;
-              const { error: e2 } = await sb.from('bac_attendance').insert(tmp.map(p=>({member_id:p.memberId,member_name:p.memberName,rank_id:p.rankId,date:taf.date,activity:`TAF: ${taf.title}`,status:p.status,note:p.note||(p.result!=='Pendente'?`Resultado: ${p.result}`:''),responsible:currentUser.name,taf_id:taf.id}))); if (e2) throw e2;
-            }
-            await addLog('TAF', `TAF "${taf.title}" salvo (${tmp.length} participantes).`); showToast('TAF salvo e integrado às presenças!','success');
-          });
-        };
-      }
-      mount();
-    }
-
-    /* 8. HISTÓRICO */
-    function renderHistory(el) {
-      if (!isAdmin() && !db.settings.viewerPermissions.canViewHistory) { el.innerHTML = restrictedHtml('Histórico restrito a Administradores.'); return; }
-      const f = filters.history, cats = [...new Set(db.logs.map(l=>l.category))], list = db.logs.filter(l => (!f.search || l.description.toLowerCase().includes(f.search.toLowerCase()) || l.responsible.toLowerCase().includes(f.search.toLowerCase())) && (!f.category || l.category===f.category));
-      el.innerHTML = `<div class="page-header"><div class="page-header-info"><h2>Histórico Geral</h2><p>Auditoria de ações administrativas.</p></div><span class="badge badge-neutral">${db.logs.length} evento(s)</span></div><div class="filter-bar"><div class="form-group"><label class="form-label">Pesquisar</label><input class="form-control" id="hf-s" value="${esc(f.search)}" placeholder="Buscar..."/></div><div class="form-group"><label class="form-label">Categoria</label><select class="form-control" id="hf-c"><option value="">Todas</option>${cats.map(c=>`<option value="${esc(c)}" ${f.category===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div><button type="button" class="btn btn-secondary" id="hf-clr">Limpar</button></div>${!list.length?emptyHtml('Sem registros','Ações aparecerão aqui.'):tbl(['Data','Hora','Categoria','Responsável','Descrição'],list.map(l=>`<tr><td>${formatDateBR(l.date)}</td><td><code>${esc(l.time)}</code></td><td><span class="badge badge-red">${esc(l.category)}</span></td><td>${esc(l.responsible)}</td><td>${esc(l.description)}</td></tr>`).join(''))}`;
-      bindInp('hf-s', v => { f.search=v; renderHistory(el); }); $('hf-c').onchange = e => { f.category=e.target.value; renderHistory(el); }; $('hf-clr').onclick = () => { filters.history={search:'',category:''}; renderHistory(el); };
-    }
-    /* 7. RELATÓRIOS */
-    function renderReports(el) {
-      const f = filters.reports, allowed = isAdmin() ? REPORT_TYPES : REPORT_TYPES.filter(r => (db.settings.viewerPermissions.allowedReports||[]).includes(r.id));
-      if (!allowed.length) { el.innerHTML = restrictedHtml('Nenhum relatório liberado.'); return; }
-      if (!allowed.some(r=>r.id===f.type)) f.type = allowed[0].id;
-      const data = buildReport(f);
-      el.innerHTML = `
-        <div class="print-only-header"><h2>${esc(db.settings.unitShort)} — ${esc(db.settings.unitFull)}</h2><p>${esc(data.title)} | ${new Date().toLocaleString('pt-BR')} | ${esc(currentUser.name)}</p></div>
-        <div class="page-header no-print"><div class="page-header-info"><h2>Relatórios</h2><p>Exportação CSV e impressão oficial.</p></div><div class="actions-row"><button type="button" class="btn btn-secondary" id="rp-csv">Exportar CSV</button><button type="button" class="btn btn-primary" onclick="window.print()">Imprimir</button></div></div>
-        <div class="filter-bar no-print">
-          <div class="form-group"><label class="form-label">Tipo</label><select class="form-control" id="rf-t">${allowed.map(r=>`<option value="${r.id}" ${f.type===r.id?'selected':''}>${esc(r.label)}</option>`).join('')}</select></div>
-          <div class="form-group"><label class="form-label">Nome</label><input class="form-control" id="rf-n" value="${esc(f.name)}" placeholder="Nome..."/></div>
-          <div class="form-group"><label class="form-label">Cargo</label><select class="form-control" id="rf-r"><option value="">Todos</option>${rankOptions(f.rankId)}</select></div>
-          <div class="form-group"><label class="form-label">Início</label><input type="date" class="form-control" id="rf-d1" value="${esc(f.startDate)}"/></div>
-          <div class="form-group"><label class="form-label">Fim</label><input type="date" class="form-control" id="rf-d2" value="${esc(f.endDate)}"/></div>
-          <button type="button" class="btn btn-secondary" id="rf-clr">Limpar</button>
-        </div>
-        <div class="card"><div class="card-header"><div class="card-title">${esc(data.title)}</div><span class="badge badge-red">${data.rows.length} registro(s)</span></div>${!data.rows.length?emptyHtml('Sem dados','Nenhum registro encontrado.'):tbl(data.headers.map(esc),data.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join(''))}</div>`;
-      $('rf-t').onchange = e => { f.type=e.target.value; renderReports(el); };
-      bindInp('rf-n', v => { f.name=v; renderReports(el); });
-      $('rf-r').onchange = e => { f.rankId=e.target.value; renderReports(el); }; $('rf-d1').onchange = e => { f.startDate=e.target.value; renderReports(el); }; $('rf-d2').onchange = e => { f.endDate=e.target.value; renderReports(el); };
-      $('rf-clr').onclick = () => { filters.reports={type:f.type,name:'',rankId:'',startDate:'',endDate:''}; renderReports(el); };
-      $('rp-csv').onclick = () => {
-        if (!data.rows.length) return showToast('Nada para exportar.','warning');
-        const csv = [data.headers, ...data.rows].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(';')).join('\r\n');
-        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'})); a.download = `BAC_${f.type}_${todayISO()}.csv`; a.click(); showToast('CSV exportado!','success');
-      };
-    }
-
-    function buildReport(f) {
-      const nm = s => !f.name || (s||'').toLowerCase().includes(f.name.toLowerCase()), rk = id => !f.rankId || Number(id)===Number(f.rankId), dt = d => (!f.startDate||d>=f.startDate)&&(!f.endDate||d<=f.endDate);
-      if (f.type==='members') return { title:'Relatório de Membros', headers:['ID','Nome','Cargo','Entrada','Situação'], rows:db.members.filter(m=>nm(m.name)&&rk(m.rankId)&&dt(m.joinedAt)).map(m=>[m.code,m.name,`${m.rankId}º ${getRank(m.rankId).name}`,formatDateBR(m.joinedAt),m.status]) };
-      if (['presences','absences','justifications'].includes(f.type)) { const st=f.type==='presences'?'Presente':(f.type==='absences'?'Ausente':'Ausência justificada'); return { title:REPORT_TYPES.find(x=>x.id===f.type).label, headers:['Data','Membro','Cargo','Atividade','Situação','Obs','Resp.'], rows:db.attendance.filter(a=>a.status===st&&nm(a.memberName)&&rk(a.rankId)&&dt(a.date)).map(a=>[formatDateBR(a.date),a.memberName,getRank(a.rankId).name,a.activity,a.status,a.note||'-',a.responsible]) }; }
-      if (f.type==='taf') { const rows=[]; db.tafs.forEach(t=>{if(!dt(t.date))return; t.participants.forEach(p=>{if(nm(p.memberName)&&rk(p.rankId))rows.push([formatDateBR(t.date),t.title,p.memberName,getRank(p.rankId).name,p.status,p.result,p.score||'-']);});}); return { title:'Relatório de TAF', headers:['Data','TAF','Membro','Cargo','Presença','Resultado','Nota'], rows }; }
-      if (f.type==='promotions'||f.type==='demotions') { const tp=f.type==='promotions'?'Promoção':'Rebaixamento'; return { title:REPORT_TYPES.find(x=>x.id===f.type).label, headers:['Data','Membro','Anterior','Novo','Motivo','Resp.'], rows:db.movements.filter(x=>x.type===tp&&nm(x.memberName)&&(rk(x.newRankId)||rk(x.prevRankId))&&dt(x.date)).map(x=>[formatDateBR(x.date),x.memberName,getRank(x.prevRankId).name,getRank(x.newRankId).name,x.reason,x.responsible]) }; }
-      if (f.type==='by_rank') return { title:'Relatório por Cargo', headers:['Ordem','Cargo','Total','Ativos','Inativos'], rows:OFFICIAL_RANKS.filter(r=>rk(r.id)).map(r=>{const ms=db.members.filter(m=>Number(m.rankId)===r.id&&nm(m.name)); return [`${r.id}º`,r.name,String(ms.length),String(ms.filter(x=>x.status==='Ativo').length),String(ms.filter(x=>x.status==='Inativo').length)];}) };
-      return { title:'Relatório de Ativos e Inativos', headers:['Situação','ID','Nome','Cargo','Entrada'], rows:db.members.filter(m=>nm(m.name)&&rk(m.rankId)&&dt(m.joinedAt)).sort((a,b)=>a.status.localeCompare(b.status)).map(m=>[m.status,m.code,m.name,getRank(m.rankId).name,formatDateBR(m.joinedAt)]) };
-    }
-
-    /* 9. ADMINISTRAÇÃO */
-    function renderAdmin(el) {
-      if (!isAdmin()) { el.innerHTML = restrictedHtml('Área exclusiva para ADMINISTRADOR.'); return; }
-      const vp = db.settings.viewerPermissions;
-      el.innerHTML = `
-        <div class="page-header"><div class="page-header-info"><h2>Administração</h2><p>Usuários, permissões e atalhos.</p></div><button type="button" class="btn btn-primary" id="adm-add">+ Novo Usuário</button></div>
-        <div class="grid-3">
-          <div class="card"><div class="card-title" style="margin-bottom:8px;">Membros & Cargos</div><div class="actions-row"><button type="button" class="btn btn-secondary btn-sm" onclick="window.__bacNav('members')">Membros</button><button type="button" class="btn btn-secondary btn-sm" onclick="window.__bacNav('hierarchy')">Cargos</button><button type="button" class="btn btn-secondary btn-sm" onclick="window.__bacNav('promotions')">Mov.</button></div></div>
-          <div class="card"><div class="card-title" style="margin-bottom:8px;">Presenças & TAF</div><div class="actions-row"><button type="button" class="btn btn-secondary btn-sm" onclick="window.__bacNav('attendance')">Presenças</button><button type="button" class="btn btn-secondary btn-sm" onclick="window.__bacNav('taf')">TAF</button></div></div>
-          <div class="card"><div class="card-title" style="margin-bottom:8px;">Relatórios & Logs</div><div class="actions-row"><button type="button" class="btn btn-secondary btn-sm" onclick="window.__bacNav('reports')">Relatórios</button><button type="button" class="btn btn-secondary btn-sm" onclick="window.__bacNav('history')">Histórico</button></div></div>
-        </div>
-        <div class="card" style="margin-bottom:16px;"><div class="card-header"><div class="card-title">Usuários do Painel</div></div>${tbl(['Nome','Usuário','Nível','Situação','Ações'],db.users.map(u=>`<tr><td><strong>${esc(u.name)}</strong> ${u.id===currentUser.id?'<span class="badge badge-info">Você</span>':''}</td><td><code>${esc(u.username)}</code></td><td><span class="badge ${u.role==='ADMINISTRADOR'?'badge-red':'badge-info'}">${esc(u.role)}</span></td><td>${badgeStatus(u.active?'Ativo':'Inativo')}</td><td><div class="actions-row"><button type="button" class="btn btn-secondary btn-sm" data-ue="${u.id}">Editar</button><button type="button" class="btn ${u.active?'btn-danger':'btn-success'} btn-sm" data-ut="${u.id}">${u.active?'Desativar':'Ativar'}</button></div></td></tr>`).join(''))}</div>
-        <div class="grid-2">
-          <div class="card"><div class="card-header"><div class="card-title">Níveis de Acesso</div></div><p style="font-size:13px;color:var(--tx2);margin-bottom:8px;"><strong style="color:#fca5a5;">ADMINISTRADOR:</strong> Controle completo de membros, cargos, presenças, TAF, promoções, relatórios, históricos e permissões.</p><p style="font-size:13px;color:var(--tx2);"><strong style="color:#60a5fa;">VISUALIZADOR:</strong> Consulta somente leitura autorizada.</p></div>
-          <div class="card"><div class="card-header"><div class="card-title">Permissões do Visualizador</div></div><label style="display:flex;align-items:center;gap:8px;margin-bottom:10px;cursor:pointer;"><input type="checkbox" id="pm-hist" ${vp.canViewHistory?'checked':''}/><span>Consultar Histórico Geral</span></label><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:6px;margin-bottom:10px;">${REPORT_TYPES.map(r=>`<label style="display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;"><input type="checkbox" class="pm-rep" value="${r.id}" ${(vp.allowedReports||[]).includes(r.id)?'checked':''}/><span>${esc(r.label)}</span></label>`).join('')}</div><button type="button" class="btn btn-primary btn-sm" id="pm-sv">Salvar Permissões</button></div>
-        </div>`;
-      $('adm-add').onclick = () => openUserModal();
-      el.querySelectorAll('[data-ue]').forEach(b => b.onclick = () => openUserModal(b.dataset.ue));
-      el.querySelectorAll('[data-ut]').forEach(b => b.onclick = () => {
-        const u = db.users.find(x=>x.id===b.dataset.ut);
-        if (u.id===currentUser.id) return showToast('Não pode desativar a si mesmo.','warning');
-        if (u.active && u.role==='ADMINISTRADOR' && db.users.filter(x=>x.role==='ADMINISTRADOR'&&x.active&&x.id!==u.id).length===0) return showToast('Mantenha 1 Admin ativo.','error');
-        confirmAction({ title:'Alterar Usuário', message:`${u.active?'Desativar':'Ativar'} ${u.username}?`, confirmLabel:'Confirmar', danger:u.active, onConfirm:()=>runDbTask('Atualizando...',async()=>{const{error}=await sb.from('bac_users').update({active:!u.active}).eq('id',u.id);if(error)throw error;await addLog('Administração',`Usuário ${u.username} ${!u.active?'ativado':'desativado'}.`);showToast('Atualizado!','success');}) });
-      });
-      $('pm-sv').onclick = () => runDbTask('Salvando...', async () => {
-        const { error } = await sb.from('bac_settings').update({ viewer_can_view_history:$('pm-hist').checked, viewer_allowed_reports:[...document.querySelectorAll('.pm-rep:checked')].map(c=>c.value), updated_at:new Date().toISOString() }).eq('id', 1);
-        if (error) throw error; await addLog('Permissões', 'Permissões do Visualizador atualizadas.'); showToast('Permissões salvas!','success');
-      });
-    }
-
-    function openUserModal(userId = null) {
-      const u = userId ? db.users.find(x=>x.id===userId) : null;
-      openModal({
-        title: u ? `Editar — ${u.username}` : 'Novo Usuário',
-        bodyHtml:`<div class="form-group"><label class="form-label">Nome *</label><input class="form-control" id="uu-n" value="${esc(u?u.name:'')}"/></div><div class="grid-2" style="margin:0"><div class="form-group"><label class="form-label">Login *</label><input class="form-control" id="uu-u" value="${esc(u?u.username:'')}"/></div><div class="form-group"><label class="form-label">Nível *</label><select class="form-control" id="uu-r"><option value="ADMINISTRADOR" ${!u||u.role==='ADMINISTRADOR'?'selected':''}>ADMINISTRADOR</option><option value="VISUALIZADOR" ${u&&u.role==='VISUALIZADOR'?'selected':''}>VISUALIZADOR</option></select></div></div><div class="form-group" style="margin:0"><label class="form-label">${u?'Nova Senha (vazio = manter)':'Senha *'}</label><input type="password" class="form-control" id="uu-p"/></div>`,
-        footerHtml:`<button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-close').click()">Cancelar</button><button type="button" class="btn btn-primary" id="uu-sv">Salvar</button>`
-      });
-      $('uu-sv').onclick = () => {
-        const name=$('uu-n').value.trim(), username=$('uu-u').value.trim(), role=$('uu-r').value, pass=$('uu-p').value;
-        if (!name||!username||(!u&&!pass)) return showToast('Preencha nome, login e senha.','error');
-        if (db.users.some(x=>x.username.toLowerCase()===username.toLowerCase()&&(!u||x.id!==u.id))) return showToast('Login já em uso.','error');
-        if (u&&u.role==='ADMINISTRADOR'&&role!=='ADMINISTRADOR'&&db.users.filter(x=>x.role==='ADMINISTRADOR'&&x.active&&x.id!==u.id).length===0) return showToast('Mantenha 1 Admin ativo.','error');
-        closeModal();
-        runDbTask('Salvando...', async () => {
-          const payload = { name, username, role }; if (pass) payload.password = pass;
-          const { error } = u ? await sb.from('bac_users').update(payload).eq('id', u.id) : await sb.from('bac_users').insert({ ...payload, active:true });
-          if (error) throw error; await addLog('Administração', `Usuário ${username} ${u?'atualizado':'criado'} (${role}).`); showToast('Usuário salvo!','success');
-        });
-      };
-    }
-
-    /* 10. CONFIGURAÇÕES */
-    function renderSettings(el) {
-      el.innerHTML = `
-        <div class="page-header"><div class="page-header-info"><h2>Configurações</h2><p>Senha pessoal, identidade e backup.</p></div></div>
-        <div class="grid-2">
-          <div class="card"><div class="card-header"><div class="card-title">Alterar Senha</div></div><div class="form-group"><label class="form-label">Atual</label><input type="password" class="form-control" id="c-p1"/></div><div class="form-group"><label class="form-label">Nova</label><input type="password" class="form-control" id="c-p2"/></div><button type="button" class="btn btn-primary" id="c-psv">Atualizar Senha</button></div>
-          ${isAdmin()?`<div class="card"><div class="card-header"><div class="card-title">Identidade do Painel</div></div><div class="form-group"><label class="form-label">Sigla</label><input class="form-control" id="c-sh" value="${esc(db.settings.unitShort)}"/></div><div class="form-group"><label class="form-label">Nome Completo</label><input class="form-control" id="c-fl" value="${esc(db.settings.unitFull)}"/></div><label style="display:flex;align-items:center;gap:8px;margin-bottom:10px;cursor:pointer;"><input type="checkbox" id="c-rl" ${db.settings.requireLogin?'checked':''}/><span>Exigir login</span></label><button type="button" class="btn btn-primary" id="c-usv">Salvar</button></div>`:`<div class="card"><div class="card-header"><div class="card-title">Conta</div></div><p style="color:var(--tx2)">Usuário: <strong>${esc(currentUser.username)}</strong><br/>Nível: <strong>${esc(currentUser.role)}</strong></p></div>`}
-        </div>
-        ${isAdmin()?`<div class="card"><div class="card-header"><div class="card-title">Backup e Reset</div></div><div class="actions-row"><button type="button" class="btn btn-secondary" id="c-exp">Exportar Backup (.json)</button><button type="button" class="btn btn-danger" id="c-rst">Zerar Dados Operacionais</button></div></div>`:''}`;
-
-      $('c-psv').onclick = () => {
-        const p1=$('c-p1').value, p2=$('c-p2').value;
-        if (p1!==currentUser.password) return showToast('Senha atual incorreta.','error');
-        if (!p2||p2.length<4) return showToast('Mínimo 4 caracteres.','warning');
-        runDbTask('Atualizando...', async () => { const {error}=await sb.from('bac_users').update({password:p2}).eq('id',currentUser.id); if(error)throw error; await addLog('Configurações',`Senha alterada por ${currentUser.username}.`); showToast('Senha atualizada!','success'); });
-      };
-      if (isAdmin()) {
-        $('c-usv').onclick = () => runDbTask('Salvando...', async () => { const {error}=await sb.from('bac_settings').update({unit_short:$('c-sh').value.trim()||'BAC',unit_full:$('c-fl').value.trim()||'Batalhão de Ações de Comandos',require_login:$('c-rl').checked,updated_at:new Date().toISOString()}).eq('id',1); if(error)throw error; await addLog('Configurações','Identidade atualizada.'); showToast('Salvo!','success'); });
-        $('c-exp').onclick = () => { const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'})); a.download=`BAC_Backup_${todayISO()}.json`; a.click(); showToast('Backup baixado!','success'); };
-        $('c-rst').onclick = () => confirmAction({ title:'Zerar Dados', message:'Apagará membros, presenças, TAFs, movimentações e logs (mantendo usuários). Continuar?', confirmLabel:'Zerar Tudo', danger:true,
-          onConfirm: () => runDbTask('Zerando...', async () => { const z='00000000-0000-0000-0000-000000000000'; await sb.from('bac_taf_participants').delete().neq('id',z); await sb.from('bac_attendance').delete().neq('id',z); await sb.from('bac_movements').delete().neq('id',z); await sb.from('bac_tafs').delete().neq('id',z); await sb.from('bac_members').delete().neq('id',z); await sb.from('bac_logs').delete().neq('id',z); await addLog('Reset','Dados operacionais zerados.'); showToast('Dados zerados.','success'); })
-        });
-      }
-    }
-
-    if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', boot); else boot();
-  })();
-  </script>
-</body>
-</html>
