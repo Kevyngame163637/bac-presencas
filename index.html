@@ -972,3 +972,126 @@
       el.innerHTML = `<div class="page-header"><div class="page-header-info"><h2>Histórico Geral</h2><p>Auditoria completa de ações administrativas.</p></div><span class="badge badge-neutral">${db.logs.length} evento(s)</span></div><div class="filter-bar"><div class="form-group"><label class="form-label">Pesquisar</label><input class="form-control" id="hf-s" value="${esc(f.search)}" placeholder="Buscar..."/></div><div class="form-group"><label class="form-label">Categoria</label><select class="form-control" id="hf-c"><option value="">Todas</option>${cats.map(c=>`<option value="${esc(c)}" ${f.category===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div><button type="button" class="btn btn-secondary" id="hf-clr">Limpar</button></div>${!list.length?emptyHtml('Sem registros','Ações aparecerão aqui.'):tbl(['Data','Hora','Categoria','Responsável','Descrição'],list.map(l=>`<tr><td>${formatDateBR(l.date)}</td><td><code>${esc(l.time)}</code></td><td><span class="badge badge-red">${esc(l.category)}</span></td><td>${esc(l.responsible)}</td><td>${esc(l.description)}</td></tr>`).join(''))}`;
       bindInp('hf-s', v => { f.search=v; renderHistory(el); }); $('hf-c').onchange = e => { f.category=e.target.value; renderHistory(el); }; $('hf-clr').onclick = () => { filters.history={search:'',category:''}; renderHistory(el); };
   }
+/* 9. ADMINISTRAÇÃO */
+    function renderAdmin(el) {
+      const admins = db.members.filter(m => m.role === 'ADMINISTRADOR' && m.status === 'Ativo');
+      const freeSlots = Math.max(0, MAX_ADMINS - admins.length);
+
+      el.innerHTML = `
+        <div class="page-header">
+          <div class="page-header-info"><h2>Área do Administrador</h2><p>Máximo fixo de 4 Administradores com coroa 👑. Liberação por Nome + Senha.</p></div>
+          <span class="badge ${freeSlots===0?'badge-danger':'badge-success'}">Vagas ADM: ${admins.length} / ${MAX_ADMINS}</span>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-header"><div class="card-title">4 Vagas Oficiais de Administrador</div><span class="badge badge-neutral">${freeSlots} vaga(s) livre(s)</span></div>
+          <div class="slot-grid">
+            ${[0,1,2,3].map(i => {
+              const a = admins[i];
+              if (!a) return `<div class="slot-card"><div class="stat-label">Vaga ${i+1}</div><div style="color:var(--tx3);font-size:13px;margin-top:4px;">Vaga Livre</div></div>`;
+              return `<div class="slot-card filled"><div class="stat-label">Vaga ${i+1} • 👑 ADM</div><div style="font-weight:700;margin:4px 0;">${nameWithCrown(a)}</div><div style="font-size:12px;color:var(--tx2);margin-bottom:8px;">${esc(getRank(a.rankId).name)} • ${isOnline(a)?'🟢 Online':'Offline'}</div>${isAdmin()?`<button type="button" class="btn btn-danger btn-sm" data-rel="${a.id}">Liberar Vaga</button>`:''}</div>`;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <div class="card-header"><div class="card-title">Ativar / Dar Acesso Administrador (Nome + Senha)</div></div>
+          <form id="adm-unlock-form">
+            <div class="grid-2" style="margin-bottom:0;">
+              <div class="form-group"><label class="form-label">Nome exato do membro *</label><input class="form-control" id="adm-u-name" value="${esc(!isAdmin()?currentUser.name:'')}" placeholder="Digite o nome exato cadastrado" required /></div>
+              <div class="form-group"><label class="form-label">Senha do Administrador *</label><input type="password" class="form-control" id="adm-u-pass" placeholder="Senha secreta ADM" required /></div>
+            </div>
+            <button type="submit" class="btn btn-primary" ${freeSlots===0?'disabled':''}>👑 Liberar Acesso Administrador</button>
+            ${freeSlots===0?'<p style="color:#f87171;font-size:12px;margin-top:8px;">As 4 vagas de ADM estão ocupadas. Só entra outro se alguém liberar o acesso acima.</p>':''}
+          </form>
+        </div>
+
+        ${isAdmin() ? `
+          <div class="card" style="margin-bottom:16px;">
+            <div class="card-header"><div class="card-title">Painel de Punições e Gestão Rápida (Banir / Expulsar / Promover)</div><button type="button" class="btn btn-primary btn-sm" id="adm-reg-m">+ Registrar Membro</button></div>
+            ${!db.members.length ? emptyHtml('Nenhum membro','Os membros cadastrados aparecerão aqui.') :
+              tbl(['Online','Nome','Cargo','Situação','Ações de Administrador'], db.members.map(m => `
+                <tr>
+                  <td>${isOnline(m)?'<span class="online-dot"></span>Online':'<span class="offline-dot"></span>Offline'}</td>
+                  <td><strong>${nameWithCrown(m)}</strong><br/><small style="color:var(--tx3)">${esc(m.code)}</small></td>
+                  <td><span class="badge badge-red">${m.rankId}º ${esc(getRank(m.rankId).name)}</span></td>
+                  <td>${badgeStatus(m.status)}</td>
+                  <td><div class="actions-row">
+                    <button type="button" class="btn btn-warning btn-sm" data-amv="${m.id}">Promover/Cargo</button>
+                    ${m.status==='Ativo' ? `<button type="button" class="btn btn-danger btn-sm" data-aban="${m.id}">Banir</button><button type="button" class="btn btn-danger btn-sm" data-aexp="${m.id}">Expulsar</button>` : `<button type="button" class="btn btn-success btn-sm" data-aact="${m.id}">Reativar</button>`}
+                  </div></td>
+                </tr>`).join(''))}
+          </div>
+        ` : `<div class="card"><div class="card-title">Acesso Restrito</div><p style="color:var(--tx2);font-size:13px;margin-top:6px;">Para usar as ferramentas de Banir, Expulsar, Promover e Gerenciar a BAC, ative seu acesso Administrador acima com seu nome e senha.</p></div>`}
+      `;
+
+      $('adm-unlock-form').onsubmit = e => {
+        e.preventDefault();
+        const tName = $('adm-u-name').value.trim(), tPass = $('adm-u-pass').value;
+        if (tPass !== db.settings.adminSecret) return showToast('Senha do Administrador incorreta!','error');
+        const curAdmins = db.members.filter(m => m.role === 'ADMINISTRADOR' && m.status === 'Ativo');
+        if (curAdmins.length >= MAX_ADMINS) return showToast('Limite máximo de 4 Administradores atingido!','error');
+        const target = db.members.find(m => m.name.toLowerCase() === tName.toLowerCase());
+        if (!target) return showToast('Membro não encontrado com esse nome exato.','error');
+        if (target.status !== 'Ativo') return showToast(`Este membro está ${target.status} e não pode receber ADM.`,'error');
+        if (target.role === 'ADMINISTRADOR') return showToast('Este membro já é Administrador!','warning');
+
+        runDbTask('Liberando acesso ADM...', async () => {
+          const { error } = await sb.from('bac_members').update({ role:'ADMINISTRADOR', updated_at:new Date().toISOString() }).eq('id', target.id);
+          if (error) throw error;
+          await addLog('Administração', `Acesso Administrador (👑) liberado para ${target.name}.`);
+          showToast(`👑 ${target.name} agora é Administrador!`,'success');
+        });
+      };
+
+      if (isAdmin()) {
+        if ($('adm-reg-m')) $('adm-reg-m').onclick = () => openMemberModal();
+        el.querySelectorAll('[data-rel]').forEach(b => b.onclick = () => {
+          const m = getMember(b.dataset.rel); if (!m) return;
+          confirmAction({
+            title:'Liberar Vaga de Administrador', message:`Remover o acesso ADM de ${m.name} para liberar 1 das 4 vagas?`, confirmLabel:'Liberar Vaga', danger:true,
+            onConfirm: () => runDbTask('Liberando vaga...', async () => {
+              const { error } = await sb.from('bac_members').update({ role:'MEMBRO', updated_at:new Date().toISOString() }).eq('id', m.id);
+              if (error) throw error;
+              await addLog('Administração', `Vaga de Administrador liberada por/de ${m.name}.`);
+              showToast('Vaga de ADM liberada!','success');
+            })
+          });
+        });
+        el.querySelectorAll('[data-amv]').forEach(b => b.onclick = () => openMovementModal(b.dataset.amv));
+        el.querySelectorAll('[data-aban]').forEach(b => b.onclick = () => punishMemberModal(b.dataset.aban,'Banido'));
+        el.querySelectorAll('[data-aexp]').forEach(b => b.onclick = () => punishMemberModal(b.dataset.aexp,'Expulso'));
+        el.querySelectorAll('[data-aact]').forEach(b => b.onclick = () => reactivateMember(b.dataset.aact));
+      }
+    }
+
+    /* 10. CONFIGURAÇÕES */
+    function renderSettings(el) {
+      el.innerHTML = `
+        <div class="page-header"><div class="page-header-info"><h2>Configurações</h2><p>Sua senha, identidade da BAC e backup.</p></div></div>
+        <div class="grid-2">
+          <div class="card"><div class="card-header"><div class="card-title">Alterar Minha Senha</div></div><div class="form-group"><label class="form-label">Senha Atual</label><input type="password" class="form-control" id="c-p1"/></div><div class="form-group"><label class="form-label">Nova Senha</label><input type="password" class="form-control" id="c-p2"/></div><button type="button" class="btn btn-primary" id="c-psv">Atualizar Senha</button></div>
+          ${isAdmin()?`<div class="card"><div class="card-header"><div class="card-title">Identidade do Painel</div></div><div class="form-group"><label class="form-label">Sigla</label><input class="form-control" id="c-sh" value="${esc(db.settings.unitShort)}"/></div><div class="form-group"><label class="form-label">Nome Completo</label><input class="form-control" id="c-fl" value="${esc(db.settings.unitFull)}"/></div><button type="button" class="btn btn-primary" id="c-usv">Salvar</button></div>`:`<div class="card"><div class="card-header"><div class="card-title">Minha Conta</div></div><p style="color:var(--tx2)">Nome: <strong>${nameWithCrown(currentUser)}</strong><br/>Usuário: <code>${esc(currentUser.username||'-')}</code><br/>Nível: <strong>${esc(currentUser.role)}</strong></p></div>`}
+        </div>
+        ${isAdmin()?`<div class="card"><div class="card-header"><div class="card-title">Backup e Reset</div></div><div class="actions-row"><button type="button" class="btn btn-secondary" id="c-exp">Exportar Backup (.json)</button><button type="button" class="btn btn-danger" id="c-rst">Zerar Registros (Presenças/TAF/Logs)</button></div></div>`:''}`;
+
+      $('c-psv').onclick = () => {
+        const p1=$('c-p1').value, p2=$('c-p2').value;
+        if (p1!==currentUser.password) return showToast('Senha atual incorreta.','error');
+        if (!p2||p2.length<4) return showToast('Mínimo 4 caracteres.','warning');
+        runDbTask('Atualizando...', async () => { const {error}=await sb.from('bac_members').update({password:p2}).eq('id',currentUser.id); if(error)throw error; await addLog('Configurações',`Senha alterada por ${currentUser.name}.`); showToast('Senha atualizada!','success'); });
+      };
+      if (isAdmin()) {
+        $('c-usv').onclick = () => runDbTask('Salvando...', async () => { const {error}=await sb.from('bac_settings').update({unit_short:$('c-sh').value.trim()||'BAC',unit_full:$('c-fl').value.trim()||'Batalhão de Ações de Comandos',updated_at:new Date().toISOString()}).eq('id',1); if(error)throw error; await addLog('Configurações','Identidade atualizada.'); showToast('Salvo!','success'); });
+        $('c-exp').onclick = () => { const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'})); a.download=`BAC_Backup_${todayISO()}.json`; a.click(); showToast('Backup baixado!','success'); };
+        $('c-rst').onclick = () => confirmAction({ title:'Zerar Registros', message:'Apagará presenças, TAFs, movimentações, chat e logs (mantendo membros e ADMs). Continuar?', confirmLabel:'Zerar', danger:true,
+          onConfirm: () => runDbTask('Zerando...', async () => { const z='00000000-0000-0000-0000-000000000000'; await sb.from('bac_taf_participants').delete().neq('id',z); await sb.from('bac_attendance').delete().neq('id',z); await sb.from('bac_movements').delete().neq('id',z); await sb.from('bac_tafs').delete().neq('id',z); await sb.from('bac_chat').delete().neq('id',z); await sb.from('bac_logs').delete().neq('id',z); await addLog('Reset','Registros operacionais zerados.'); showToast('Registros zerados.','success'); })
+        });
+      }
+    }
+
+    if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', boot); else boot();
+  })();
+  </script>
+</body>
+</html>
