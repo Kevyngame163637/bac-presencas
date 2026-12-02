@@ -930,3 +930,45 @@
         });
       };
             }
+/* 7. RELATÓRIOS */
+    function renderReports(el) {
+      const f = filters.reports, data = buildReport(f);
+      el.innerHTML = `
+        <div class="print-only-header"><h2>${esc(db.settings.unitShort)} — ${esc(db.settings.unitFull)}</h2><p>${esc(data.title)} | ${new Date().toLocaleString('pt-BR')} | ${esc(currentUser.name)}</p></div>
+        <div class="page-header no-print"><div class="page-header-info"><h2>Relatórios</h2><p>Relatórios compartilhados online com exportação CSV e impressão.</p></div><div class="actions-row"><button type="button" class="btn btn-secondary" id="rp-csv">Exportar CSV</button><button type="button" class="btn btn-primary" onclick="window.print()">Imprimir</button></div></div>
+        <div class="filter-bar no-print">
+          <div class="form-group"><label class="form-label">Tipo</label><select class="form-control" id="rf-t">${REPORT_TYPES.map(r=>`<option value="${r.id}" ${f.type===r.id?'selected':''}>${esc(r.label)}</option>`).join('')}</select></div>
+          <div class="form-group"><label class="form-label">Nome</label><input class="form-control" id="rf-n" value="${esc(f.name)}" placeholder="Nome..."/></div>
+          <div class="form-group"><label class="form-label">Cargo</label><select class="form-control" id="rf-r"><option value="">Todos</option>${rankOptions(f.rankId)}</select></div>
+          <div class="form-group"><label class="form-label">Início</label><input type="date" class="form-control" id="rf-d1" value="${esc(f.startDate)}"/></div>
+          <div class="form-group"><label class="form-label">Fim</label><input type="date" class="form-control" id="rf-d2" value="${esc(f.endDate)}"/></div>
+          <button type="button" class="btn btn-secondary" id="rf-clr">Limpar</button>
+        </div>
+        <div class="card"><div class="card-header"><div class="card-title">${esc(data.title)}</div><span class="badge badge-red">${data.rows.length} registro(s)</span></div>${!data.rows.length?emptyHtml('Sem dados','Nenhum registro encontrado.'):tbl(data.headers.map(esc),data.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join(''))}</div>`;
+      $('rf-t').onchange = e => { f.type=e.target.value; renderReports(el); };
+      bindInp('rf-n', v => { f.name=v; renderReports(el); });
+      $('rf-r').onchange = e => { f.rankId=e.target.value; renderReports(el); }; $('rf-d1').onchange = e => { f.startDate=e.target.value; renderReports(el); }; $('rf-d2').onchange = e => { f.endDate=e.target.value; renderReports(el); };
+      $('rf-clr').onclick = () => { filters.reports={type:f.type,name:'',rankId:'',startDate:'',endDate:''}; renderReports(el); };
+      $('rp-csv').onclick = () => {
+        if (!data.rows.length) return showToast('Nada para exportar.','warning');
+        const csv = [data.headers, ...data.rows].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(';')).join('\r\n');
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'})); a.download = `BAC_${f.type}_${todayISO()}.csv`; a.click(); showToast('CSV exportado!','success');
+      };
+    }
+
+    function buildReport(f) {
+      const nm = s => !f.name || (s||'').toLowerCase().includes(f.name.toLowerCase()), rk = id => !f.rankId || Number(id)===Number(f.rankId), dt = d => (!f.startDate||d>=f.startDate)&&(!f.endDate||d<=f.endDate);
+      if (f.type==='members') return { title:'Relatório de Membros', headers:['ID','Nome','Cargo','Entrada','Situação'], rows:db.members.filter(m=>nm(m.name)&&rk(m.rankId)&&dt(m.joinedAt)).map(m=>[m.code,m.name+(m.role==='ADMINISTRADOR'?' [ADM]':''),`${m.rankId}º ${getRank(m.rankId).name}`,formatDateBR(m.joinedAt),m.status]) };
+      if (['presences','absences','justifications'].includes(f.type)) { const st=f.type==='presences'?'Presente':(f.type==='absences'?'Ausente':'Ausência justificada'); return { title:REPORT_TYPES.find(x=>x.id===f.type).label, headers:['Data','Membro','Cargo','Atividade','Situação','Obs','Resp.'], rows:db.attendance.filter(a=>a.status===st&&nm(a.memberName)&&rk(a.rankId)&&dt(a.date)).map(a=>[formatDateBR(a.date),a.memberName,getRank(a.rankId).name,a.activity,a.status,a.note||'-',a.responsible]) }; }
+      if (f.type==='taf') { const rows=[]; db.tafs.forEach(t=>{if(!dt(t.date))return; t.participants.forEach(p=>{if(nm(p.memberName)&&rk(p.rankId))rows.push([formatDateBR(t.date),t.title,p.memberName,getRank(p.rankId).name,p.status,p.result,p.score||'-']);});}); return { title:'Relatório de TAF', headers:['Data','TAF','Membro','Cargo','Presença','Resultado','Nota'], rows }; }
+      if (f.type==='promotions'||f.type==='demotions') { const tp=f.type==='promotions'?'Promoção':'Rebaixamento'; return { title:REPORT_TYPES.find(x=>x.id===f.type).label, headers:['Data','Membro','Anterior','Novo','Motivo','Resp.'], rows:db.movements.filter(x=>x.type===tp&&nm(x.memberName)&&(rk(x.newRankId)||rk(x.prevRankId))&&dt(x.date)).map(x=>[formatDateBR(x.date),x.memberName,getRank(x.prevRankId).name,getRank(x.newRankId).name,x.reason,x.responsible]) }; }
+      if (f.type==='by_rank') return { title:'Relatório por Cargo', headers:['Ordem','Cargo','Total','Ativos','Inativos'], rows:OFFICIAL_RANKS.filter(r=>rk(r.id)).map(r=>{const ms=db.members.filter(m=>Number(m.rankId)===r.id&&nm(m.name)); return [`${r.id}º`,r.name,String(ms.length),String(ms.filter(x=>x.status==='Ativo').length),String(ms.filter(x=>x.status!=='Ativo').length)];}) };
+      return { title:'Relatório de Ativos e Outros', headers:['Situação','ID','Nome','Cargo','Entrada'], rows:db.members.filter(m=>nm(m.name)&&rk(m.rankId)&&dt(m.joinedAt)).sort((a,b)=>a.status.localeCompare(b.status)).map(m=>[m.status,m.code,m.name,getRank(m.rankId).name,formatDateBR(m.joinedAt)]) };
+    }
+
+    /* 8. HISTÓRICO */
+    function renderHistory(el) {
+      const f = filters.history, cats = [...new Set(db.logs.map(l=>l.category))], list = db.logs.filter(l => (!f.search || l.description.toLowerCase().includes(f.search.toLowerCase()) || l.responsible.toLowerCase().includes(f.search.toLowerCase())) && (!f.category || l.category===f.category));
+      el.innerHTML = `<div class="page-header"><div class="page-header-info"><h2>Histórico Geral</h2><p>Auditoria completa de ações administrativas.</p></div><span class="badge badge-neutral">${db.logs.length} evento(s)</span></div><div class="filter-bar"><div class="form-group"><label class="form-label">Pesquisar</label><input class="form-control" id="hf-s" value="${esc(f.search)}" placeholder="Buscar..."/></div><div class="form-group"><label class="form-label">Categoria</label><select class="form-control" id="hf-c"><option value="">Todas</option>${cats.map(c=>`<option value="${esc(c)}" ${f.category===c?'selected':''}>${esc(c)}</option>`).join('')}</select></div><button type="button" class="btn btn-secondary" id="hf-clr">Limpar</button></div>${!list.length?emptyHtml('Sem registros','Ações aparecerão aqui.'):tbl(['Data','Hora','Categoria','Responsável','Descrição'],list.map(l=>`<tr><td>${formatDateBR(l.date)}</td><td><code>${esc(l.time)}</code></td><td><span class="badge badge-red">${esc(l.category)}</span></td><td>${esc(l.responsible)}</td><td>${esc(l.description)}</td></tr>`).join(''))}`;
+      bindInp('hf-s', v => { f.search=v; renderHistory(el); }); $('hf-c').onchange = e => { f.category=e.target.value; renderHistory(el); }; $('hf-clr').onclick = () => { filters.history={search:'',category:''}; renderHistory(el); };
+  }
