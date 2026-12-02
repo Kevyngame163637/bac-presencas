@@ -805,3 +805,128 @@
         runDbTask('Salvando chamada...', async () => { const {error}=await sb.from('bac_attendance').insert(rows); if(error)throw error; await addLog('Chamada em Lote',`${rows.length} registros em "${activity}".`); showToast('Chamada salva!','success'); });
       };
                                      }
+/* 5. TAF */
+    function renderTAF(el) {
+      const f = filters.taf; let totP=0, presP=0, appP=0;
+      db.tafs.forEach(t => t.participants.forEach(p => { totP++; if(p.status==='Presente')presP++; if(p.result==='Aprovado')appP++; }));
+      const list = db.tafs.filter(t => (!f.date || t.date===f.date) && (!f.search || t.title.toLowerCase().includes(f.search.toLowerCase()) || t.participants.some(p=>p.memberName.toLowerCase().includes(f.search.toLowerCase()))) && (!f.rankId || t.participants.some(p=>Number(p.rankId)===Number(f.rankId))));
+      el.innerHTML = `
+        <div class="page-header"><div class="page-header-info"><h2>Sistema de TAF</h2><p>Integrado ao controle de presença.</p></div>${isAdmin()?`<button type="button" class="btn btn-primary" id="t-add">+ Criar TAF</button>`:''}</div>
+        <div class="grid-stats">
+          <div class="stat-card"><div class="stat-label">TAFs</div><div class="stat-value">${db.tafs.length}</div></div>
+          <div class="stat-card info"><div class="stat-label">Participações</div><div class="stat-value">${totP}</div></div>
+          <div class="stat-card success"><div class="stat-label">Presença</div><div class="stat-value">${totP?Math.round(presP/totP*100):0}%</div></div>
+          <div class="stat-card success"><div class="stat-label">Aprovados</div><div class="stat-value">${appP}</div></div>
+        </div>
+        <div class="filter-bar">
+          <div class="form-group"><label class="form-label">TAF ou Membro</label><input class="form-control" id="tf-s" value="${esc(f.search)}" placeholder="Buscar..."/></div>
+          <div class="form-group"><label class="form-label">Cargo</label><select class="form-control" id="tf-r"><option value="">Todos</option>${rankOptions(f.rankId)}</select></div>
+          <div class="form-group"><label class="form-label">Data</label><input type="date" class="form-control" id="tf-d" value="${esc(f.date)}"/></div>
+          <button type="button" class="btn btn-secondary" id="tf-clr">Limpar</button>
+        </div>
+        ${!list.length ? emptyHtml('Nenhum TAF registrado','Crie um TAF para lançar participantes e resultados.', !db.tafs.length&&isAdmin()?'+ Criar TAF':'', 't-empty-add') : list.map(t => {
+          const ps = t.participants.filter(p => !f.rankId || Number(p.rankId)===Number(f.rankId));
+          return `<div class="card" style="margin-bottom:14px;"><div class="card-header"><div><div class="card-title">${esc(t.title)} <span class="badge badge-neutral">${formatDateBR(t.date)}</span></div><small style="color:var(--tx2)">Local: ${esc(t.location||'-')} • Resp: ${esc(t.responsible)}</small></div><div class="actions-row">${isAdmin()?`<button type="button" class="btn btn-primary btn-sm" data-tm="${t.id}">Participantes</button><button type="button" class="btn btn-danger btn-sm" data-td="${t.id}">Excluir</button>`:''}</div></div>${t.description?`<p style="color:var(--tx2);font-size:13px;margin-bottom:8px;">${esc(t.description)}</p>`:''}${!ps.length?'<p style="color:var(--tx3)">Sem participantes.</p>':tbl(['Membro','Cargo','Presença','Resultado','Nota / Obs'],ps.map(p=>`<tr><td>${profLink(mObj(p.memberId,p.memberName))}</td><td>${esc(getRank(p.rankId).name)}</td><td>${badgeStatus(p.status)}</td><td>${badgeStatus(p.result)}</td><td>${esc(p.score?(p.score+(p.note?' — '+p.note:'')):(p.note||'-'))}</td></tr>`).join(''),480)}</div>`;
+        }).join('')}`;
+      bindInp('tf-s', v => { f.search=v; renderTAF(el); });
+      $('tf-r').onchange = e => { f.rankId=e.target.value; renderTAF(el); }; $('tf-d').onchange = e => { f.date=e.target.value; renderTAF(el); };
+      $('tf-clr').onclick = () => { filters.taf={search:'',rankId:'',date:''}; renderTAF(el); };
+      if (isAdmin()) {
+        if ($('t-add')) $('t-add').onclick = () => openTafCreateModal(); if ($('t-empty-add')) $('t-empty-add').onclick = () => openTafCreateModal();
+        el.querySelectorAll('[data-tm]').forEach(b => b.onclick = () => openTafPartModal(b.dataset.tm));
+        el.querySelectorAll('[data-td]').forEach(b => b.onclick = () => { const taf=db.tafs.find(x=>x.id===b.dataset.td); confirmAction({title:'Excluir TAF',message:`Excluir "${taf.title}"?`,confirmLabel:'Excluir',danger:true,onConfirm:()=>runDbTask('Excluindo...',async()=>{const{error}=await sb.from('bac_tafs').delete().eq('id',taf.id);if(error)throw error;await addLog('Exclusão de TAF',`TAF "${taf.title}" excluído.`);showToast('TAF excluído.','success');})}); });
+      }
+    }
+
+    function openTafCreateModal() {
+      openModal({
+        title:'Criar TAF',
+        bodyHtml:`<div class="form-group"><label class="form-label">Título *</label><input class="form-control" id="tc-t" placeholder="Ex: TAF 01/2026"/></div><div class="grid-2" style="margin:0"><div class="form-group"><label class="form-label">Data *</label><input type="date" class="form-control" id="tc-d" value="${todayISO()}"/></div><div class="form-group"><label class="form-label">Local</label><input class="form-control" id="tc-l"/></div></div><div class="form-group" style="margin:0"><label class="form-label">Descrição</label><textarea class="form-control" id="tc-ds"></textarea></div>`,
+        footerHtml:`<button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-close').click()">Cancelar</button><button type="button" class="btn btn-primary" id="tc-sv">Criar</button>`
+      });
+      $('tc-sv').onclick = () => {
+        const title=$('tc-t').value.trim(), date=$('tc-d').value, location=$('tc-l').value.trim(), description=$('tc-ds').value.trim();
+        if (!title||!date) return showToast('Informe título e data.','error');
+        closeModal();
+        runDbTask('Criando TAF...', async () => {
+          const { data, error } = await sb.from('bac_tafs').insert({ title, date, location, description, responsible:currentUser.name }).select().single();
+          if (error) throw error; await addLog('TAF', `TAF "${title}" criado (${formatDateBR(date)}).`); showToast('TAF criado!','success');
+          setTimeout(() => openTafPartModal(data.id), 100);
+        });
+      };
+    }
+
+    function openTafPartModal(tafId) {
+      const taf = db.tafs.find(x=>x.id===tafId); if (!taf) return;
+      if (!db.members.length) return showToast('Cadastre membros primeiro.','warning');
+      const tmp = JSON.parse(JSON.stringify(taf.participants || []));
+      const syncTmp = () => document.querySelectorAll('[data-tp]').forEach(tr => { const p=tmp[Number(tr.dataset.tp)]; if(p){ p.status=tr.querySelector('.tp-st').value; p.result=tr.querySelector('.tp-rs').value; p.score=tr.querySelector('.tp-sc').value.trim(); p.note=tr.querySelector('.tp-nt').value.trim(); } });
+      function mount() {
+        const used = new Set(tmp.map(p=>p.memberId)), avail = db.members.filter(m=>!used.has(m.id));
+        openModal({
+          title:`Participantes — ${taf.title}`, large:true,
+          bodyHtml:`<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;align-items:flex-end;"><div class="form-group" style="flex:1 1 190px;margin:0"><label class="form-label">Membro</label><select class="form-control" id="tp-sel">${avail.length?avail.map(m=>`<option value="${m.id}">${esc(m.name)} (${esc(getRank(m.rankId).name)})</option>`).join(''):'<option value="">Todos adicionados</option>'}</select></div><button type="button" class="btn btn-secondary" id="tp-one" ${avail.length?'':'disabled'}>+ Adicionar</button><button type="button" class="btn btn-secondary" id="tp-all" ${avail.length?'':'disabled'}>+ Todos Ativos</button></div>${!tmp.length?'<p style="color:var(--tx3)">Sem participantes.</p>':tbl(['Membro','Presença','Resultado','Nota','Obs',''],tmp.map((p,i)=>`<tr data-tp="${i}"><td><strong>${esc(p.memberName)}</strong></td><td><select class="form-control tp-st" style="padding:5px;"><option ${p.status==='Presente'?'selected':''}>Presente</option><option ${p.status==='Ausente'?'selected':''}>Ausente</option><option ${p.status==='Ausência justificada'?'selected':''}>Ausência justificada</option></select></td><td><select class="form-control tp-rs" style="padding:5px;"><option ${p.result==='Pendente'?'selected':''}>Pendente</option><option ${p.result==='Aprovado'?'selected':''}>Aprovado</option><option ${p.result==='Reprovado'?'selected':''}>Reprovado</option></select></td><td><input class="form-control tp-sc" style="padding:5px;" value="${esc(p.score)}"/></td><td><input class="form-control tp-nt" style="padding:5px;" value="${esc(p.note)}"/></td><td><button type="button" class="btn btn-danger btn-sm tp-rm" data-ri="${i}">&times;</button></td></tr>`).join(''),580)}`,
+          footerHtml:`<button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-close').click()">Cancelar</button><button type="button" class="btn btn-primary" id="tp-sv">Salvar e Integrar</button>`
+        });
+        if ($('tp-one')) $('tp-one').onclick = () => { syncTmp(); const m=getMember($('tp-sel').value); if(m){tmp.push({memberId:m.id,memberName:m.name,rankId:m.rankId,status:'Presente',result:'Pendente',score:'',note:''}); mount();} };
+        if ($('tp-all')) $('tp-all').onclick = () => { syncTmp(); const u=new Set(tmp.map(x=>x.memberId)); db.members.filter(m=>m.status==='Ativo'&&!u.has(m.id)).forEach(m=>tmp.push({memberId:m.id,memberName:m.name,rankId:m.rankId,status:'Presente',result:'Pendente',score:'',note:''})); mount(); };
+        document.querySelectorAll('.tp-rm').forEach(b => b.onclick = () => { syncTmp(); tmp.splice(Number(b.dataset.ri),1); mount(); });
+        $('tp-sv').onclick = () => {
+          syncTmp(); closeModal();
+          runDbTask('Salvando TAF...', async () => {
+            await sb.from('bac_taf_participants').delete().eq('taf_id', taf.id);
+            await sb.from('bac_attendance').delete().eq('taf_id', taf.id);
+            if (tmp.length) {
+              const { error: e1 } = await sb.from('bac_taf_participants').insert(tmp.map(p=>({taf_id:taf.id,member_id:p.memberId,member_name:p.memberName,rank_id:p.rankId,status:p.status,result:p.result,score:p.score,note:p.note}))); if (e1) throw e1;
+              const { error: e2 } = await sb.from('bac_attendance').insert(tmp.map(p=>({member_id:p.memberId,member_name:p.memberName,rank_id:p.rankId,date:taf.date,activity:`TAF: ${taf.title}`,status:p.status,note:p.note||(p.result!=='Pendente'?`Resultado: ${p.result}`:''),responsible:currentUser.name,taf_id:taf.id}))); if (e2) throw e2;
+            }
+            await addLog('TAF', `TAF "${taf.title}" salvo (${tmp.length} participantes).`); showToast('TAF salvo e integrado às presenças!','success');
+          });
+        };
+      }
+      mount();
+    }
+
+    /* 6. PROMOÇÕES */
+    function renderPromotions(el) {
+      const f = filters.promotions, list = db.movements.filter(mv => (!f.search || mv.memberName.toLowerCase().includes(f.search.toLowerCase()) || mv.reason.toLowerCase().includes(f.search.toLowerCase())) && (!f.type || mv.type===f.type));
+      el.innerHTML = `
+        <div class="page-header"><div class="page-header-info"><h2>Promoções, Rebaixamentos e Relatório</h2><p>Todas as atualizações aparecem em tempo real para todos da BAC.</p></div>${isAdmin()?`<div class="actions-row"><button type="button" class="btn btn-success" id="pr-up">↑ Promover</button><button type="button" class="btn btn-danger" id="pr-dn">↓ Rebaixar</button><button type="button" class="btn btn-secondary" id="pr-reg">+ Registrar Membro</button></div>`:''}</div>
+        <div class="filter-bar"><div class="form-group"><label class="form-label">Pesquisar</label><input class="form-control" id="pf-s" value="${esc(f.search)}" placeholder="Membro ou motivo..."/></div><div class="form-group"><label class="form-label">Tipo</label><select class="form-control" id="pf-t"><option value="">Todos</option><option value="Promoção" ${f.type==='Promoção'?'selected':''}>Promoção</option><option value="Rebaixamento" ${f.type==='Rebaixamento'?'selected':''}>Rebaixamento</option></select></div><button type="button" class="btn btn-secondary" id="pf-clr">Limpar</button></div>
+        ${!list.length ? emptyHtml('Nenhuma movimentação','Promoções lançadas aparecerão aqui para toda a equipe.', isAdmin()?'↑ Promover Membro':'', 'pr-empty') : tbl(['Data','Membro','Tipo','Anterior','Novo','Motivo','Resp.'],list.map(x=>`<tr><td>${formatDateBR(x.date)}</td><td>${profLink(mObj(x.memberId,x.memberName))}</td><td>${badgeStatus(x.type)}</td><td>${x.prevRankId}º ${esc(getRank(x.prevRankId).name)}</td><td><strong>${x.newRankId}º ${esc(getRank(x.newRankId).name)}</strong></td><td>${esc(x.reason)}</td><td style="font-size:12px;color:var(--tx2)">${esc(x.responsible)}</td></tr>`).join(''))}`;
+      bindInp('pf-s', v => { f.search=v; renderPromotions(el); });
+      $('pf-t').onchange = e => { f.type=e.target.value; renderPromotions(el); };
+      $('pf-clr').onclick = () => { filters.promotions={search:'',type:''}; renderPromotions(el); };
+      if (isAdmin()) {
+        if($('pr-up'))$('pr-up').onclick=()=>openMovementModal(null,'Promoção');
+        if($('pr-dn'))$('pr-dn').onclick=()=>openMovementModal(null,'Rebaixamento');
+        if($('pr-reg'))$('pr-reg').onclick=()=>openMemberModal();
+        if($('pr-empty'))$('pr-empty').onclick=()=>openMovementModal(null,'Promoção');
+      }
+    }
+
+    function openMovementModal(memberId = null, forcedMode = null) {
+      if (!db.members.length) return showToast('Cadastre membros primeiro.','warning');
+      const initM = memberId ? getMember(memberId) : db.members[0];
+      openModal({
+        title: forcedMode ? `${forcedMode} de Membro` : 'Alteração de Cargo',
+        bodyHtml:`<div class="form-group"><label class="form-label">Membro *</label><select class="form-control" id="mv-m" ${memberId?'disabled':''}>${db.members.map(m=>`<option value="${m.id}" ${m.id===initM.id?'selected':''}>${esc(m.name)} (${esc(m.code)})</option>`).join('')}</select></div><div class="grid-2" style="margin:0"><div class="form-group"><label class="form-label">Atual</label><input class="form-control" id="mv-cur" readonly/></div><div class="form-group"><label class="form-label">Novo Cargo *</label><select class="form-control" id="mv-new">${rankOptions()}</select></div></div><div class="grid-2" style="margin:0"><div class="form-group"><label class="form-label">Tipo</label><input class="form-control" id="mv-tp" readonly/></div><div class="form-group"><label class="form-label">Data *</label><input type="date" class="form-control" id="mv-dt" value="${todayISO()}"/></div></div><div class="form-group" style="margin:0"><label class="form-label">Motivo *</label><textarea class="form-control" id="mv-rs"></textarea></div>`,
+        footerHtml:`<button type="button" class="btn btn-secondary" onclick="document.getElementById('modal-close').click()">Cancelar</button><button type="button" class="btn btn-primary" id="mv-sv">Confirmar</button>`
+      });
+      function sync(sug) { const m=getMember($('mv-m').value); if(!m)return; $('mv-cur').value=`${m.rankId}º — ${getRank(m.rankId).name}`; if(sug)$('mv-new').value=String(forcedMode==='Promoção'&&m.rankId<14?m.rankId+1:(forcedMode==='Rebaixamento'&&m.rankId>1?m.rankId-1:m.rankId)); const n=Number($('mv-new').value); $('mv-tp').value=n>m.rankId?'Promoção':(n<m.rankId?'Rebaixamento':'Sem alteração'); }
+      sync(true); $('mv-m').onchange=()=>sync(true); $('mv-new').onchange=()=>sync(false);
+      $('mv-sv').onclick = () => {
+        const m=getMember($('mv-m').value), newRank=Number($('mv-new').value), date=$('mv-dt').value, reason=$('mv-rs').value.trim();
+        if (!m||!date||!reason) return showToast('Preencha todos os campos.','error');
+        if (newRank===m.rankId) return showToast('Selecione um cargo diferente.','warning');
+        const type = newRank>m.rankId?'Promoção':'Rebaixamento';
+        if (forcedMode&&type!==forcedMode) return showToast(`Cargo inválido para ${forcedMode}.`,'error');
+        confirmAction({ title:`Confirmar ${type}`, message:`${m.name}: ${getRank(m.rankId).name} → ${getRank(newRank).name}?`, confirmLabel:type, danger:type==='Rebaixamento',
+          onConfirm: () => runDbTask('Registrando...', async () => {
+            const { error: e1 } = await sb.from('bac_members').update({ rank_id:newRank, updated_at:new Date().toISOString() }).eq('id', m.id); if (e1) throw e1;
+            const { error: e2 } = await sb.from('bac_movements').insert({ member_id:m.id, member_name:m.name, type, prev_rank_id:m.rankId, new_rank_id:newRank, reason, date, responsible:currentUser.name }); if (e2) throw e2;
+            await addLog(type, `${m.name}: ${getRank(m.rankId).name} → ${getRank(newRank).name}. Motivo: ${reason}`); showToast(`${type} registrada!`,'success');
+          })
+        });
+      };
+            }
